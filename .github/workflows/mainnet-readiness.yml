@@ -20,9 +20,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p readiness-results
-          clang-18 --version | sed -n '1p' > readiness-results/compiler-versions.txt
-          g++-13 --version | sed -n '1p' >> readiness-results/compiler-versions.txt
+          mkdir -p build/readiness-results
+          clang-18 --version | sed -n '1p' > build/readiness-results/compiler-versions.txt
+          g++-13 --version | sed -n '1p' >> build/readiness-results/compiler-versions.txt
           {
             cat /etc/os-release
             uname -a
@@ -31,7 +31,7 @@ jobs:
             ld --version | sed -n '1p'
             dpkg-query -W -f='${binary:Package} ${Version}\n' \
               binutils ninja-build clang-18 g++-13 libgtest-dev libsecp256k1-dev libssl-dev
-          } > readiness-results/build-environment.txt
+          } > build/readiness-results/build-environment.txt
 
           capture_outputs() {
             local prefix="$1"
@@ -45,26 +45,26 @@ jobs:
             for suffix in readiness protocol-corpus freeze-version daemon-version; do
               case "$suffix" in
                 readiness)
-                  output="readiness-results/$prefix.txt"
-                  repeated="readiness-results/$prefix-repeat.txt"
+                  output="build/readiness-results/$prefix.txt"
+                  repeated="build/readiness-results/$prefix-repeat.txt"
                   "$vector" > "$output"
                   "$vector" > "$repeated"
                   ;;
                 protocol-corpus)
-                  output="readiness-results/$prefix-protocol-corpus.txt"
-                  repeated="readiness-results/$prefix-protocol-corpus-repeat.txt"
+                  output="build/readiness-results/$prefix-protocol-corpus.txt"
+                  repeated="build/readiness-results/$prefix-protocol-corpus-repeat.txt"
                   "$freeze" --regtest-testnet > "$output"
                   "$freeze" --regtest-testnet > "$repeated"
                   ;;
                 freeze-version)
-                  output="readiness-results/$prefix-freeze-version.txt"
-                  repeated="readiness-results/$prefix-freeze-version-repeat.txt"
+                  output="build/readiness-results/$prefix-freeze-version.txt"
+                  repeated="build/readiness-results/$prefix-freeze-version-repeat.txt"
                   "$freeze" --version > "$output"
                   "$freeze" --version > "$repeated"
                   ;;
                 daemon-version)
-                  output="readiness-results/$prefix-daemon-version.txt"
-                  repeated="readiness-results/$prefix-daemon-version-repeat.txt"
+                  output="build/readiness-results/$prefix-daemon-version.txt"
+                  repeated="build/readiness-results/$prefix-daemon-version-repeat.txt"
                   "$daemon" --version > "$output"
                   "$daemon" --version > "$repeated"
                   ;;
@@ -81,16 +81,16 @@ jobs:
                          NR == 3 && $1 != "100" { bad = 1 }
                          NR <= 3 && ($2 !~ /^[0-9]+$/ || $3 !~ /^[0-9]+$/) { bad = 1 }
                          NR <= 3 { for (i = 4; i <= 9; i++) if (length($i) != 64 || $i ~ /[^0-9a-f]/) bad = 1 }
-                         END { if (NR != 3 || bad) exit 1 }' "readiness-results/$prefix.txt"
+                         END { if (NR != 3 || bad) exit 1 }' "build/readiness-results/$prefix.txt"
           }
 
           compare_outputs() {
             local baseline="$1"
             local candidate="$2"
-            diff -u "readiness-results/$baseline.txt" "readiness-results/$candidate.txt"
-            diff -u "readiness-results/$baseline-protocol-corpus.txt" "readiness-results/$candidate-protocol-corpus.txt"
-            diff -u "readiness-results/$baseline-freeze-version.txt" "readiness-results/$candidate-freeze-version.txt"
-            diff -u "readiness-results/$baseline-daemon-version.txt" "readiness-results/$candidate-daemon-version.txt"
+            diff -u "build/readiness-results/$baseline.txt" "build/readiness-results/$candidate.txt"
+            diff -u "build/readiness-results/$baseline-protocol-corpus.txt" "build/readiness-results/$candidate-protocol-corpus.txt"
+            diff -u "build/readiness-results/$baseline-freeze-version.txt" "build/readiness-results/$candidate-freeze-version.txt"
+            diff -u "build/readiness-results/$baseline-daemon-version.txt" "build/readiness-results/$candidate-daemon-version.txt"
           }
 
           for config in debug release o3; do
@@ -126,16 +126,16 @@ jobs:
           for config in debug release o3; do
             compare_outputs debug "gcc-$config"
           done
-          python3 -B scripts/check_mainnet_readiness.py > readiness-results/gates.json
+          python3 -B scripts/check_mainnet_readiness.py > build/readiness-results/gates.json
           if python3 -B scripts/check_mainnet_readiness.py --activation-check; then
             echo 'ERROR: activation must remain forbidden' >&2
             exit 1
           fi
-          (cd readiness-results && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          (cd build/readiness-results && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: locked-mainnet-readiness-fixtures
-          path: readiness-results
+          path: build/readiness-results
           if-no-files-found: warn
           retention-days: 30
