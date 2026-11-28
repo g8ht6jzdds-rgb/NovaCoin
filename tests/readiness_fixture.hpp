@@ -156,14 +156,10 @@ inline std::optional<Fingerprint> Snapshot(const chain::ChainState& state,
         !coin_hash.has_value() || !tip.has_value()) {
         return std::nullopt;
     }
-    return Fingerprint{Hex(block_hash->bytes()),
-                       Hex(tx_hash->bytes()),
-                       Hex(merkle_hash->bytes()),
-                       Hex(coin_hash->bytes()),
-                       Hex(state.active_tip().bytes()),
-                       Hex(tip->chain_work.bytes()),
-                       state.active_height(),
-                       utxos.size()};
+    return Fingerprint{Hex(block_hash->bytes()),        Hex(tx_hash->bytes()),
+                       Hex(merkle_hash->bytes()),       Hex(coin_hash->bytes()),
+                       Hex(state.active_tip().bytes()), Hex(tip->chain_work.bytes()),
+                       state.active_height(),           utxos.size()};
 }
 
 inline std::optional<Fingerprint> Reorganize(const std::uint32_t depth)
