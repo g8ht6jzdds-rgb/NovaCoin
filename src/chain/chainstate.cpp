@@ -33,9 +33,11 @@ DifficultyParametersAreSafe(const consensus::DifficultyParameters& parameters) n
                parameters.target_timespan_seconds;
 }
 
-[[nodiscard]] std::optional<consensus::Target256> ScaleTarget(const consensus::Target256& target,
-                                                              const std::uint32_t multiplier,
-                                                              const std::uint32_t divisor) noexcept
+} // namespace
+
+std::optional<consensus::Target256> ChainState::ScaleTarget(const consensus::Target256& target,
+                                                            const std::uint32_t multiplier,
+                                                            const std::uint32_t divisor) noexcept
 {
     if (multiplier == 0U || divisor == 0U) {
         return std::nullopt;
@@ -69,8 +71,6 @@ DifficultyParametersAreSafe(const consensus::DifficultyParameters& parameters) n
     std::copy(quotient.begin() + 4U, quotient.end(), result.begin());
     return consensus::Target256{result};
 }
-
-} // namespace
 
 ChainWork::ChainWork(Bytes bytes) noexcept : bytes_(bytes) {}
 

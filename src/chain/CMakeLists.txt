@@ -1,3 +1,6 @@
 add_library(nova_chain STATIC utxo.cpp validation.cpp chainstate.cpp network_chainstate.cpp mempool.cpp)
 nova_apply_project_options(nova_chain)
 target_link_libraries(nova_chain PUBLIC nova_consensus nova_primitives)
+if(BUILD_TESTING)
+    target_compile_definitions(nova_chain PUBLIC NOVA_CHAINSTATE_SCALE_TARGET_TEST_ACCESS=1)
+endif()

@@ -15,6 +15,22 @@
 #include <crtdbg.h>
 #endif
 
+#if defined(NOVA_CHAINSTATE_SCALE_TARGET_TEST_ACCESS)
+namespace nova::chain
+{
+class ChainStateScaleTargetTestAccess final
+{
+  public:
+    [[nodiscard]] static std::optional<consensus::Target256>
+    ScaleTarget(const consensus::Target256& target, const std::uint32_t multiplier,
+                const std::uint32_t divisor) noexcept
+    {
+        return ChainState::ScaleTarget(target, multiplier, divisor);
+    }
+};
+} // namespace nova::chain
+#endif
+
 namespace
 {
 
@@ -325,6 +341,43 @@ TEST(ChainStateDifficulty, RetargetContextRequiresPositiveQuarterTimespan)
         }
     }
 }
+
+#if defined(NOVA_CHAINSTATE_SCALE_TARGET_TEST_ACCESS)
+TEST(ChainStateDifficultyScaling, AcceptsExactMaximumMinusOneQuotient)
+{
+    nova::consensus::Target256::Bytes input{};
+    input.fill(0xFFU);
+    input.back() = 0xFEU;
+    const nova::consensus::Target256 expected{input};
+
+    const auto actual = nova::chain::ChainStateScaleTargetTestAccess::ScaleTarget(expected, 1U, 1U);
+
+    ASSERT_TRUE(actual.has_value());
+    EXPECT_EQ(*actual, expected);
+}
+
+TEST(ChainStateDifficultyScaling, AcceptsExactMaximumQuotient)
+{
+    nova::consensus::Target256::Bytes input{};
+    input.fill(0xFFU);
+    const nova::consensus::Target256 expected{input};
+
+    const auto actual = nova::chain::ChainStateScaleTargetTestAccess::ScaleTarget(expected, 1U, 1U);
+
+    ASSERT_TRUE(actual.has_value());
+    EXPECT_EQ(*actual, expected);
+}
+
+TEST(ChainStateDifficultyScaling, RejectsExactMaximumPlusOneQuotient)
+{
+    nova::consensus::Target256::Bytes input{};
+    input.front() = 0x80U;
+    const nova::consensus::Target256 half_range{input};
+
+    EXPECT_FALSE(
+        nova::chain::ChainStateScaleTargetTestAccess::ScaleTarget(half_range, 2U, 1U).has_value());
+}
+#endif
 
 TEST(ChainWork, AccumulatesExactRegtestPowLimitWork)
 {
