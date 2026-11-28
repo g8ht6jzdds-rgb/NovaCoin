@@ -30,7 +30,7 @@ jobs:
             ninja --version
             ld --version | sed -n '1p'
             dpkg-query -W -f='${binary:Package} ${Version}\n' \
-              binutils cmake ninja-build clang-18 g++-13 libgtest-dev libsecp256k1-dev libssl-dev
+              binutils ninja-build clang-18 g++-13 libgtest-dev libsecp256k1-dev libssl-dev
           } > readiness-results/build-environment.txt
 
           capture_outputs() {
