@@ -1,9 +1,22 @@
 #include "readiness_fixture.hpp"
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
+#include <cstdio>
 #include <iostream>
 
 int main()
 {
+#ifdef _WIN32
+    if (_setmode(_fileno(stdout), _O_BINARY) == -1) {
+        std::cerr << "failed to set deterministic readiness stdout mode\n";
+        return 1;
+    }
+#endif
+
     for (const auto depth : {1U, 10U, 100U}) {
         const auto result = nova::readiness::Reorganize(depth);
         if (!result.has_value()) {
