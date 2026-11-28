@@ -80,7 +80,10 @@ jobs:
                          NR == 2 && $1 != "10" { bad = 1 }
                          NR == 3 && $1 != "100" { bad = 1 }
                          NR <= 3 && ($2 !~ /^[0-9]+$/ || $3 !~ /^[0-9]+$/) { bad = 1 }
-                         NR <= 3 { for (i = 4; i <= 9; i++) if (length($i) != 64 || $i ~ /[^0-9a-f]/) bad = 1 }
+                         NR <= 3 {
+                           for (i = 4; i <= 8; i++) if (length($i) != 64 || $i ~ /[^0-9a-f]/) bad = 1
+                           if (length($9) != 128 || $9 ~ /[^0-9a-f]/) bad = 1
+                         }
                          END { if (NR != 3 || bad) exit 1 }' "build/readiness-results/$prefix.txt"
           }
 
