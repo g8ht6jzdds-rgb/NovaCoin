@@ -24,7 +24,7 @@ missing dedicated coverage and blocks Gate 2. No case is skipped to obtain PASS.
 | C16 Locktime/sequence | chain/validation.cpp | `MainnetConsensusBoundary.LocktimeHeightAndTimeEqualityAndSequenceOverride` | `BlockValidation.RejectsTimestampCoinbaseHeightAndNonfinalTransactions` | `MainnetConsensusBoundary.LocktimeHeightAndTimeEqualityAndSequenceOverride` |
 | C17 Compact target canonicality/limit | consensus/pow.cpp | `PowCompactTarget.DecodesAndEncodesCanonicalTargets` | `PowCompactTarget.RejectsMalformedAndNonCanonicalEncodings` | `PowCompactTarget.HandlesBoundaryMantissasWithoutOutOfRangeAccess` |
 | C18 Inclusive little-endian PoW | consensus/pow.cpp | `PowValidation.UsesAnInclusiveLittleEndianHashComparison` | `BlockValidation.RejectsProofOfWorkFailures` | `PowValidation.UsesAnInclusiveLittleEndianHashComparison` |
-| C19 Retarget/clamps/min-difficulty/rounding | chain/chainstate.cpp | `SyncProgress.RetargetWalkSpansValidatedAndPendingMetadata` | `MainnetConsensusBoundary.RetargetLowerClampAndPowLimitUseValidatedAncestors` | `ChainStateDifficulty.NoRetargetingInheritsParentExpectedBits` |
+| C19 Retarget/clamps/min-difficulty/rounding | chain/chainstate.cpp | `SyncProgress.RetargetWalkSpansValidatedAndPendingMetadata` | `MainnetConsensusBoundary.RetargetLowerClampAndPowLimitUseValidatedAncestors` | `ChainStateDifficulty.NoRetargetingInheritsParentExpectedBits`; `ChainStateDifficultyScaling.AcceptsExactMaximumMinusOneQuotient`; `ChainStateDifficultyScaling.AcceptsExactMaximumQuotient`; `ChainStateDifficultyScaling.RejectsExactMaximumPlusOneQuotient` |
 | C20 MTP/future clock | chain/chainstate.cpp; chain/validation.cpp | `ChainStateSelection.ExtendsAStraightChainByCumulativeWork` | `ChainStateSecurity.RejectsFarFutureHeadersWithoutChangingTheActiveTip` | `MainnetConsensusBoundary.CoversLowerEvenMedianAndFutureBoundaries` |
 | C21 Work/cumulative selection | consensus/pow.cpp; chain/chainstate.cpp | `PowWork.CalculatesExactWorkWithoutFloatingPoint` | `ChainStateSelection.RejectsInvalidCompetingBlocksWithoutChangingActiveState` | `ChainWork.AccumulatesExactRegtestPowLimitWork` |
 | C22 Equal-work tie and Uint512 overflow | chain/chainstate.cpp | `MainnetConsensusBoundary.EqualWorkTieDoesNotDependOnArrivalOrder` | `MainnetConsensusBoundary.ChainworkOverflowLeavesTheAccumulatorUnchanged` | `MainnetConsensusBoundary.ChainworkOverflowLeavesTheAccumulatorUnchanged` |
@@ -65,7 +65,7 @@ outside a unit-test-only Gate 2 claim.
 | NCV0-020 | C12 merkle vectors | TRIAD-NAMED |
 | NCV0-021 | C11 coinbase-reward vectors | TRIAD-NAMED |
 | NCV0-022 | C14/C15 crypto and signature-hash vectors | PARTIAL script/crypto subcase trace |
-| NCV0-023 | C19 `ChainStateDifficulty.*` | PARTIAL adapter-isolation evidence |
+| NCV0-023 | C19 `ChainStateDifficulty.*`; exact-width tests `ChainStateDifficultyScaling.*` | PARTIAL: exact quotient-width boundary tested; recovery and caller-classification evidence remain open |
 | NCV0-024 | C19 `NetworkParams.*`; `NetworkParams.RejectsZeroAndInconsistentDifficultyTimingParameters` | TRIAD-NAMED timing preconditions |
 | NCV0-025 | C20 MTP/future-time vectors | TRIAD-NAMED |
 | NCV0-026 | `ChainStateSecurity.RejectsFarFutureHeadersWithoutChangingTheActiveTip` | PARTIAL local-time overflow trace |
@@ -220,9 +220,12 @@ Coverage remains partial: five TESTNET records exercise the upper clamp and
 powLimit cap. The upper-clamp history includes one accepted minimum-difficulty
 recovery segment as setup; it does not establish recovery-path triads or
 distinguish all traversal cases. The powLimit-cap vector's quotient is 257 bits
-and expects the specified powLimit result; the exact 256-bit representability
-boundary and classification of other scaling failures remain insufficiently
-tested. The REGTEST
+and expects the specified powLimit result. Three separate unit assertions call
+the existing private `ChainState::ScaleTarget` through a BUILD_TESTING-gated
+friend seam: quotient values `2^256-2` and `2^256-1` are returned exactly,
+while `2^256` is rejected as unrepresentable. These assertions establish the
+helper's exact 256-bit representability boundary, but do not close caller-context
+classification for other scaling failures. The REGTEST
 inheritance vector cannot distinguish inherited bits from a constant powLimit,
 because the accepted parent bits equal powLimit. No test-only difficulty
 profile is used. TESTNET recovery remains `IMPLEMENTED BUT INSUFFICIENTLY

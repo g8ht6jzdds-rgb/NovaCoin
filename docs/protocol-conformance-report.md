@@ -53,9 +53,10 @@ records; the PR's exact head binds their manifest and replay assertions.
   threshold after a complete accepted history, the upper clamp and powLimit
   cap, and REGTEST no-retargeting. TESTNET minimum-difficulty recovery remains
   IMPLEMENTED BUT INSUFFICIENTLY TESTED; one cap vector exercises a 257-bit
-  quotient and expects powLimit saturation, but the exact 256-bit boundary and
-  other scaling-failure classification remain untested. No synthetic
-  difficulty profile is used.
+  quotient and expects powLimit saturation. Separate helper-level unit tests
+  cover exact 256-bit quotients and rejection above that width, but other
+  scaling-failure classification remains untested. No synthetic difficulty
+  profile is used.
 - Gate 1 remains **FAIL / NOT FROZEN** pending human/external freeze review;
   Gate 2 is incomplete. Existing CTest-registration and clang-tidy limitations
   remain limitations, not passes.
@@ -136,13 +137,18 @@ two records cover REGTEST's actual no-retargeting profile. One record rejects
 incorrect retarget bits at the exact lower-clamp boundary. The vector format
 documents integer intermediate fields and independent oracle provenance.
 
-This is scoped partial evidence only. No production source, parameters, genesis
-or network behavior changes. The upper-clamp history includes one recovery
+This is scoped partial evidence only. The production source change moves the
+existing scaling helper into private ChainState scope for a BUILD_TESTING-gated
+friend test seam; its arithmetic and production behavior, parameters, genesis,
+and network behavior do not change. The upper-clamp history includes one recovery
 segment to reach a lower starting target under immutable TESTNET, but recovery
 traversal remains insufficiently evidenced. The cap vector exercises one
-257-bit quotient and expects the powLimit result, but the exact 256-bit
-representability boundary and scaling-failure classification remain
-insufficiently tested; REGTEST's
+257-bit quotient and expects the powLimit result. Separate unit assertions call
+the existing private `ChainState::ScaleTarget` through a BUILD_TESTING-gated
+friend seam and verify exact results for `2^256-2` and `2^256-1`, plus rejection
+of `2^256`. This closes the helper's exact 256-bit representability boundary;
+classification of other scaling failures and their production caller contexts
+remain insufficiently tested. REGTEST's
 powLimit result does not discriminate inheritance from a constant powLimit
 shortcut. Gate 1 remains FAIL / NOT FROZEN, Gate 2 remains incomplete, and
 MAINNET remains locked.
