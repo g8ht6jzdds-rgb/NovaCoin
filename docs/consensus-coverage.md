@@ -37,8 +37,12 @@ builds three successively longer competing branches, requires at least two
 active-chain switches, and reconstructs the active UTXO projection after each
 accepted block. It checks tip, height, cumulative work, and displaced/winning
 outputs; an invalid overpaying extension must leave that projection unchanged.
-This synthetic ChainState fixture does not cover wallet-visible state or durable
-storage recovery.
+The wallet observer test also rebuilds confirmed wallet state after every
+accepted block across those competing branches, each of which contains a
+wallet-signed spend of the synthetic anchor output. It compares wallet outpoints,
+values, scripts, heights, coinbase flags, and balance with an independent replay,
+including after a rejected overpaying candidate. These are in-memory synthetic
+fixtures; they do not establish durable wallet persistence or storage recovery.
 
 ## Stable clause-to-triad trace
 
@@ -97,9 +101,11 @@ Existing retarget/script/time tests elsewhere must be mapped by actual assertion
 before claiming missing coverage is closed. Reference checks verify named tests
 and implementation-file existence, not assertion adequacy or rule completeness.
 The new deep reorg fixture verifies exact selected coins/count after every block
-and invariant state on invalid extension. It is coinbase-only; existing signed
-spend/undo tests remain mandatory, and deep signed dependency graphs need more
-coverage before an exhaustive safety assertion. No consensus behavior changed.
+and invariant state on invalid extension. The wallet observer independently
+replays branch-specific signed spends at each tested depth. The fixtures remain
+bounded synthetic REGTEST evidence and do not establish durable recovery or
+exhaustive behavior for every possible dependency graph. No consensus behavior
+changed.
 
 ## Scoped P2PKH corpus evidence (not Gate 2 completion)
 
