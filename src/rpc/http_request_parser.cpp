@@ -28,6 +28,14 @@ namespace
     return true;
 }
 
+[[nodiscard]] bool IsTokenCharacter(const unsigned char character) noexcept
+{
+    constexpr std::string_view kPunctuation{"!#$%&'*+-.^_`|~"};
+    return (character >= '0' && character <= '9') || (character >= 'a' && character <= 'z') ||
+           (character >= 'A' && character <= 'Z') ||
+           kPunctuation.find(static_cast<char>(character)) != std::string_view::npos;
+}
+
 [[nodiscard]] std::string_view Trim(const std::string_view value) noexcept
 {
     std::size_t first{};
@@ -104,6 +112,11 @@ HttpParseState ParseHttpRequest(const std::string_view input, const std::size_t 
             return HttpParseState::kInvalid;
         }
         const auto name = line.substr(0U, colon);
+        for (const auto character : name) {
+            if (!IsTokenCharacter(static_cast<unsigned char>(character))) {
+                return HttpParseState::kInvalid;
+            }
+        }
         const auto value = Trim(line.substr(colon + 1U));
         if (EqualsAsciiCaseInsensitive(name, "content-length")) {
             if (content_length.has_value()) {
