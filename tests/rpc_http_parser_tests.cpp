@@ -50,6 +50,8 @@ TEST(RpcHttpParser, AcceptsExactBodyBoundaryAndBindsParsedViews)
     EXPECT_EQ(parsed.method, "POST");
     EXPECT_EQ(parsed.authorization, "Basic dXNlcjpwYXNz");
     EXPECT_EQ(parsed.body, "0123456789abcdef");
+    EXPECT_EQ(parsed.method.data(), input.data() + input.find("POST"));
+    EXPECT_EQ(parsed.authorization.data(), input.data() + input.find("Basic dXNlcjpwYXNz"));
     EXPECT_EQ(parsed.body.data(), input.data() + input.find("\r\n\r\n") + 4U);
 }
 
