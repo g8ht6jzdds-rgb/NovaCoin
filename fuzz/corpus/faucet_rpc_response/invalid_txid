@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+Content-Length: 46
+
+{"jsonrpc":"2.0","id":1,"result":"not-a-hash"}

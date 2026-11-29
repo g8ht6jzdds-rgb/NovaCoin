@@ -4,6 +4,7 @@
 #include "faucet/http.hpp"
 #include "faucet/http_server.hpp"
 #include "faucet/rpc_client.hpp"
+#include "faucet/rpc_response_parser.hpp"
 #include "wallet/address.hpp"
 
 #include <array>
@@ -11,6 +12,8 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <string>
+#include <string_view>
 #include <system_error>
 
 #ifdef _WIN32
@@ -192,6 +195,65 @@ TEST(FaucetService, RefusesAnyNetworkOtherThanTestnet)
                   {1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U}, "audit.log",
                   [](const nova::wallet::Recipient&) { return std::nullopt; }),
               nullptr);
+}
+
+TEST(FaucetRpcResponseParser, AcceptsTheExistingBoundedCanonicalResponse)
+{
+    constexpr std::string_view txid{
+        "0000000000000000000000000000000000000000000000000000000000000000"};
+    const std::string body{"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"" + std::string{txid} +
+                           "\"}"};
+    const std::string response{"HTTP/1.1 200 OK\r\nContent-Length: " + std::to_string(body.size()) +
+                               "\r\n\r\n" + body};
+    const auto parsed = nova::faucet::detail::ParsePayoutRpcHttpResponse(response, response.size());
+    ASSERT_TRUE(parsed.has_value());
+    EXPECT_EQ(*parsed, nova::crypto::Hash256{});
+}
+
+TEST(FaucetRpcResponseParser, RejectsMalformedStatusHeadersLengthAndJsonRpcBody)
+{
+    constexpr std::string_view txid{
+        "0000000000000000000000000000000000000000000000000000000000000000"};
+    const std::string valid_body{"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"" + std::string{txid} +
+                                 "\"}"};
+    const auto make_response = [](const std::string_view status, const std::string_view headers,
+                                  const std::string_view body) {
+        return std::string{"HTTP/1.1 "} + std::string{status} + "\r\n" + std::string{headers} +
+               "\r\n\r\n" + std::string{body};
+    };
+    const auto body_size = std::to_string(valid_body.size());
+    const auto overflow_length = std::to_string((std::numeric_limits<std::size_t>::max)()) + "0";
+    const std::array malformed{
+        make_response("500 Internal Server Error", "Content-Length: " + body_size, valid_body),
+        make_response("200 OK", "X-Content-Length: " + body_size, valid_body),
+        make_response("200 OK", "Content-Length: " + body_size + "\r\nContent-Length: " + body_size,
+                      valid_body),
+        make_response("200 OK", "Content-Length: " + overflow_length, valid_body),
+        make_response("200 OK", "Content-Length: " + std::to_string(valid_body.size() - 1U),
+                      valid_body),
+        make_response("200 OK", "Content-Length: " + body_size,
+                      "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"" + std::string{txid} + "\"}"),
+        make_response("200 OK", "Content-Length: " + body_size,
+                      "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"not-a-hash\"}"),
+        make_response("200 OK", "Content-Length: " + body_size, valid_body + " trailing"),
+    };
+    for (const auto& response : malformed) {
+        EXPECT_FALSE(nova::faucet::detail::ParsePayoutRpcHttpResponse(response, 4'096U).has_value())
+            << response;
+    }
+}
+
+TEST(FaucetRpcResponseParser, EnforcesTheConfiguredWholeResponseSizeBoundary)
+{
+    constexpr std::string_view body{
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\""
+        "0000000000000000000000000000000000000000000000000000000000000000\"}"};
+    const std::string response{"HTTP/1.1 200 OK\r\nContent-Length: " + std::to_string(body.size()) +
+                               "\r\n\r\n" + std::string{body}};
+    EXPECT_TRUE(
+        nova::faucet::detail::ParsePayoutRpcHttpResponse(response, response.size()).has_value());
+    EXPECT_FALSE(nova::faucet::detail::ParsePayoutRpcHttpResponse(response, response.size() - 1U)
+                     .has_value());
 }
 
 TEST(FaucetRpcClient, RefusesNonLoopbackDisabledAndNonTestnetConfigurations)

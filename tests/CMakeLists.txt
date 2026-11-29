@@ -46,6 +46,11 @@ nova_apply_project_options(nova_unit_tests)
 target_link_libraries(nova_unit_tests PRIVATE nova_version nova_legacy_node_test_support)
 
 find_package(Python3 3.8 COMPONENTS Interpreter REQUIRED)
+add_test(NAME nova.faucet_rpc_response_fuzz_corpus
+    COMMAND ${Python3_EXECUTABLE} -B
+        ${CMAKE_SOURCE_DIR}/scripts/test_faucet_rpc_response_fuzz_corpus.py)
+set_tests_properties(nova.faucet_rpc_response_fuzz_corpus PROPERTIES
+    TIMEOUT 5 LABELS "unit;fuzz;evidence")
 add_executable(nova_generation_crash_worker generation_crash_worker.cpp)
 add_executable(nova_utxo_replay_inspector utxo_replay_inspector.cpp)
 nova_apply_project_options(nova_utxo_replay_inspector)

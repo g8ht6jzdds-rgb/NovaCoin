@@ -2,7 +2,8 @@ add_library(nova_faucet STATIC
     faucet.cpp
     http.cpp
     http_server.cpp
-    rpc_client.cpp)
+    rpc_client.cpp
+    rpc_response_parser.cpp)
 nova_apply_project_options(nova_faucet)
 target_link_libraries(nova_faucet PUBLIC nova_crypto nova_consensus nova_wallet)
 if(WIN32)
