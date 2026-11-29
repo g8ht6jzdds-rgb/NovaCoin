@@ -98,15 +98,13 @@ bool Frozen(const int descriptor)
     constexpr int required = F_SEAL_SEAL | F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK;
     if (seals >= 0 && (seals & required) == required)
         return true;
-    struct statvfs vfs {
-    };
+    struct statvfs vfs{};
     return fstatvfs(descriptor, &vfs) == 0 && (vfs.f_flag & ST_RDONLY) != 0U;
 }
 
 std::optional<std::vector<std::uint8_t>> ReadFrozen(const int descriptor, const std::size_t maximum)
 {
-    struct stat before {
-    };
+    struct stat before{};
     if (fstat(descriptor, &before) != 0 || !S_ISREG(before.st_mode) || before.st_size < 0 ||
         static_cast<std::uint64_t>(before.st_size) > maximum || before.st_nlink > 1U ||
         !Frozen(descriptor))
@@ -131,8 +129,7 @@ std::optional<std::vector<std::uint8_t>> ReadFrozen(const int descriptor, const 
         bytes.insert(bytes.end(), buffer.begin(),
                      buffer.begin() + static_cast<std::ptrdiff_t>(size));
     }
-    struct stat after {
-    };
+    struct stat after{};
     if (fstat(descriptor, &after) != 0 || !SameIdentity(before, after) ||
         before.st_size != after.st_size ||
         bytes.size() != static_cast<std::uint64_t>(before.st_size) || !Frozen(descriptor))
@@ -178,14 +175,12 @@ bool IndependentOutput(const int output, const int source)
 {
     if (source < 0)
         return true; // sealed memfds cannot alias disk directories
-    struct stat source_stat {
-    };
+    struct stat source_stat{};
     if (fstat(source, &source_stat) != 0)
         return false;
     Descriptor ancestor{dup(output)};
     for (std::size_t i = 0U; i < 1024U; ++i) {
-        struct stat current {
-        }, parent_stat{};
+        struct stat current{}, parent_stat{};
         if (fstat(ancestor.get(), &current) != 0 || SameIdentity(source_stat, current))
             return false;
         Descriptor parent{
@@ -222,9 +217,7 @@ int RunSnapshotInspection(const int argc, char** argv) noexcept
 #else
         constexpr rlim_t address_limit = 2ULL * gib;
 #endif
-        const struct rlimit address {
-            address_limit, address_limit
-        }, cpu{120U, 120U};
+        const struct rlimit address{address_limit, address_limit}, cpu{120U, 120U};
         if (setrlimit(RLIMIT_AS, &address) != 0 || setrlimit(RLIMIT_CPU, &cpu) != 0)
             return 2;
         static_cast<void>(alarm(120U));
@@ -265,8 +258,7 @@ int RunSnapshotInspection(const int argc, char** argv) noexcept
         // Hash our executable through a read-only descriptor. It is build
         // provenance, not an input snapshot; no frozen-filesystem requirement.
         Descriptor executable{open("/proc/self/exe", O_RDONLY | O_CLOEXEC)};
-        struct stat executable_stat {
-        };
+        struct stat executable_stat{};
         if (fstat(executable.get(), &executable_stat) != 0 || executable_stat.st_size <= 0 ||
             executable_stat.st_size > 128 * 1024 * 1024)
             return 2;
