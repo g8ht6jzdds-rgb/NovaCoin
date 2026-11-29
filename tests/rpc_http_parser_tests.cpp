@@ -31,6 +31,15 @@ TEST(RpcHttpParser, MatchesHeaderNamesWithoutCaseSensitivity)
     EXPECT_EQ(parsed.body, "x");
 }
 
+TEST(RpcHttpParser, TrimsOnlySpaceAndHorizontalTabAroundFieldValues)
+{
+    const auto input = Request("Content-Length:\t1 \t", "x");
+    ParsedHttpRequest parsed{};
+
+    EXPECT_EQ(ParseHttpRequest(input, kHeaderLimit, kBodyLimit, parsed), HttpParseState::kReady);
+    EXPECT_EQ(parsed.body, "x");
+}
+
 TEST(RpcHttpParser, AcceptsExactBodyBoundaryAndBindsParsedViews)
 {
     const std::string input =
@@ -77,6 +86,12 @@ TEST(RpcHttpParser, RejectsMalformedFramingAndOverflowWithoutPublishingPartialRe
     const ParsedHttpRequest sentinel{"sentinel-method", "sentinel-auth", "sentinel-body"};
     const std::string too_large_length = Request(
         "Content-Length: " + std::to_string(std::numeric_limits<std::size_t>::max()) + "0", "");
+    const auto del_value =
+        Request(std::string{"Content-Length:"} + static_cast<char>(0x7FU) + "1", "x");
+    auto nul_value = Request("X: value\r\nContent-Length: 0", "");
+    const auto nul_start = nul_value.find("value");
+    ASSERT_NE(nul_start, std::string::npos);
+    nul_value.insert(nul_start + 5U, 1U, '\0');
     const std::string cases[] = {
         Request("", "body"),
         Request("Content-Length: 1\r\nContent-Length: 1", "x"),
@@ -85,6 +100,11 @@ TEST(RpcHttpParser, RejectsMalformedFramingAndOverflowWithoutPublishingPartialRe
         Request("tRaNsFeR-EnCoDiNg: chunked", "0\r\n\r\n"),
         Request("Content-Length: 1\r\nTransfer-Encoding: chunked", "x"),
         Request("Content-Length: 1\r\nTransfer-Encoding : chunked", "x"),
+        Request("Content-Length:\v1", "x"),
+        Request("Content-Length:\f1", "x"),
+        Request("X: invalid\rlone\r\nContent-Length: 0", ""),
+        del_value,
+        nul_value,
         Request("Content-Length: 1\r\n Transfer-Encoding: chunked", "x"),
         Request("Content-Length: +1", "x"),
         Request("Content-Length: 17", ""),

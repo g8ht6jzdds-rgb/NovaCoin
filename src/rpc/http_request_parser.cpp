@@ -1,6 +1,5 @@
 #include "rpc/http_request_parser.hpp"
 
-#include <cctype>
 #include <limits>
 #include <optional>
 
@@ -36,14 +35,19 @@ namespace
            kPunctuation.find(static_cast<char>(character)) != std::string_view::npos;
 }
 
-[[nodiscard]] std::string_view Trim(const std::string_view value) noexcept
+[[nodiscard]] bool IsFieldValueCharacter(const unsigned char character) noexcept
+{
+    return character == '\t' || (character >= 0x20U && character != 0x7FU);
+}
+
+[[nodiscard]] std::string_view TrimOptionalWhitespace(const std::string_view value) noexcept
 {
     std::size_t first{};
-    while (first < value.size() && std::isspace(static_cast<unsigned char>(value[first])) != 0) {
+    while (first < value.size() && (value[first] == ' ' || value[first] == '\t')) {
         ++first;
     }
     std::size_t last = value.size();
-    while (last > first && std::isspace(static_cast<unsigned char>(value[last - 1U])) != 0) {
+    while (last > first && (value[last - 1U] == ' ' || value[last - 1U] == '\t')) {
         --last;
     }
     return value.substr(first, last - first);
@@ -51,12 +55,11 @@ namespace
 
 [[nodiscard]] std::optional<std::size_t> ParseContentLength(const std::string_view value) noexcept
 {
-    const auto trimmed = Trim(value);
-    if (trimmed.empty()) {
+    if (value.empty()) {
         return std::nullopt;
     }
     std::size_t parsed{};
-    for (const auto character : trimmed) {
+    for (const auto character : value) {
         if (character < '0' || character > '9' ||
             parsed > (std::numeric_limits<std::size_t>::max() - 9U) / 10U) {
             return std::nullopt;
@@ -117,7 +120,13 @@ HttpParseState ParseHttpRequest(const std::string_view input, const std::size_t 
                 return HttpParseState::kInvalid;
             }
         }
-        const auto value = Trim(line.substr(colon + 1U));
+        const auto raw_value = line.substr(colon + 1U);
+        for (const auto raw_character : raw_value) {
+            if (!IsFieldValueCharacter(static_cast<unsigned char>(raw_character))) {
+                return HttpParseState::kInvalid;
+            }
+        }
+        const auto value = TrimOptionalWhitespace(raw_value);
         if (EqualsAsciiCaseInsensitive(name, "content-length")) {
             if (content_length.has_value()) {
                 return HttpParseState::kInvalid;
