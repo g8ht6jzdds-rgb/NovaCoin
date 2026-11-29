@@ -14,7 +14,7 @@ exit code, crashes/sanitizer findings and measured coverage when available.
 | DER/signature/public-key input | fuzz_script_signature | Cryptographic correctness and script authorization require independent vectors |
 | Compact target | fuzz_compact_target | Signed/overflow/nonminimal/PoW-limit boundaries |
 | Address/explorer request input | fuzz_address_parser | Does not automatically cover JSON-RPC or full HTTP grammar |
-| Explorer authenticated RPC HTTP framing, fixed JSON envelope, hex, and serialized snapshot | fuzz_explorer_http_response; fuzz_explorer_snapshot_json; fuzz_explorer_snapshot_response | Existing targets use the configured 32 MiB production bound; the combined target is smoke-limited to 16 KiB input and does not exercise sockets, credentials, server behavior, explorer indexing, or other service parsers |
+| Explorer authenticated RPC HTTP framing, fixed JSON envelope, hex, and serialized snapshot | fuzz_explorer_http_response; fuzz_explorer_snapshot_json; fuzz_explorer_snapshot_response | Malformed header names, including whitespace before the colon, reject. Existing targets use the configured 32 MiB production bound; the combined target is smoke-limited to 16 KiB input and does not exercise sockets, credentials, server behavior, explorer indexing, or other service parsers |
 | Peer discovery | fuzz_peer_discovery | Queue/backoff/capacity state controls |
 | Synchronization/admitted headers | fuzz_sync_admission | Transactional saturation/reconciliation |
 | Body request retry state | fuzz_body_request_recovery | Budget/expiry/allocation failure controls |

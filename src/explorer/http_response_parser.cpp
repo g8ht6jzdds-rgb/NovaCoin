@@ -9,43 +9,69 @@ namespace nova::explorer::detail
 namespace
 {
 
-[[nodiscard]] bool StartsWithAsciiCaseInsensitive(const std::string_view value,
-                                                  const std::string_view prefix) noexcept
+[[nodiscard]] bool EqualsAsciiCaseInsensitive(const std::string_view value,
+                                              const std::string_view expected) noexcept
 {
-    if (value.size() < prefix.size()) {
+    if (value.size() != expected.size()) {
         return false;
     }
-    for (std::size_t i = 0U; i < prefix.size(); ++i) {
+    for (std::size_t i = 0U; i < expected.size(); ++i) {
         auto character = static_cast<unsigned char>(value[i]);
         if (character >= static_cast<unsigned char>('A') &&
             character <= static_cast<unsigned char>('Z')) {
             character = static_cast<unsigned char>(character + ('a' - 'A'));
         }
-        if (character != static_cast<unsigned char>(prefix[i])) {
+        if (character != static_cast<unsigned char>(expected[i])) {
             return false;
         }
     }
     return true;
 }
 
+[[nodiscard]] bool IsHeaderNameCharacter(const unsigned char character) noexcept
+{
+    constexpr std::string_view kPunctuation{"!#$%&'*+-.^_`|~"};
+    return (character >= '0' && character <= '9') || (character >= 'a' && character <= 'z') ||
+           (character >= 'A' && character <= 'Z') ||
+           kPunctuation.find(static_cast<char>(character)) != std::string_view::npos;
+}
+
 [[nodiscard]] std::optional<std::size_t> ContentLength(const std::string_view headers) noexcept
 {
-    constexpr std::string_view kName{"content-length:"};
-    constexpr std::string_view kTransferEncodingName{"transfer-encoding:"};
+    constexpr std::string_view kName{"content-length"};
+    constexpr std::string_view kTransferEncodingName{"transfer-encoding"};
     std::optional<std::size_t> result;
     std::size_t position{};
     while (position < headers.size()) {
         const auto line_end = headers.find("\r\n", position);
         const auto end = line_end == std::string_view::npos ? headers.size() : line_end;
         const auto line = headers.substr(position, end - position);
-        if (StartsWithAsciiCaseInsensitive(line, kTransferEncodingName)) {
+        const auto colon = line.find(':');
+        if (colon == std::string_view::npos || colon == 0U) {
             return std::nullopt;
         }
-        if (StartsWithAsciiCaseInsensitive(line, kName)) {
+
+        const auto name = line.substr(0U, colon);
+        for (const auto character : name) {
+            if (!IsHeaderNameCharacter(static_cast<unsigned char>(character))) {
+                return std::nullopt;
+            }
+        }
+        const auto value = line.substr(colon + 1U);
+        for (const auto raw_character : value) {
+            const auto character = static_cast<unsigned char>(raw_character);
+            if ((character < 0x20U && character != '\t') || character == 0x7FU) {
+                return std::nullopt;
+            }
+        }
+
+        if (EqualsAsciiCaseInsensitive(name, kTransferEncodingName)) {
+            return std::nullopt;
+        }
+        if (EqualsAsciiCaseInsensitive(name, kName)) {
             if (result.has_value()) {
                 return std::nullopt;
             }
-            const auto value = line.substr(kName.size());
             std::size_t first{};
             while (first < value.size() && value[first] == ' ') {
                 ++first;
@@ -81,10 +107,15 @@ ParseRpcSnapshotHttpResponse(const std::string_view response,
         return std::nullopt;
     }
     const auto headers_end = response.find("\r\n\r\n");
-    if (headers_end == std::string_view::npos || !response.starts_with("HTTP/1.1 200 ")) {
+    const auto status_line_end = response.find("\r\n");
+    if (headers_end == std::string_view::npos || status_line_end == std::string_view::npos ||
+        status_line_end >= headers_end || headers_end - status_line_end < 2U ||
+        !response.substr(0U, status_line_end).starts_with("HTTP/1.1 200 ")) {
         return std::nullopt;
     }
-    const auto length = ContentLength(response.substr(0U, headers_end));
+    const auto headers_offset = status_line_end + 2U;
+    const auto length =
+        ContentLength(response.substr(headers_offset, headers_end - headers_offset));
     const auto body_offset = headers_end + 4U;
     if (!length.has_value() || *length > max_response_bytes ||
         *length != response.size() - body_offset) {
