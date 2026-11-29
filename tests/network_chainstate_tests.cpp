@@ -606,6 +606,145 @@ TEST(MainnetReadiness,
     }
 }
 
+TEST(MainnetReadiness, WalletConfirmedViewTracksReorganizationsAtDepthsOneTenAndHundred)
+{
+    for (const auto depth : {1U, 10U, 100U}) {
+        auto fixture = Synthetic();
+        ASSERT_TRUE(fixture.has_value());
+        chain::UTXOSet utxos;
+        auto state = SyntheticState(*fixture, utxos);
+        ASSERT_NE(state, nullptr);
+
+        const auto limits = fixture->parameters.block_validation.block_limits.transaction_limits;
+        auto wallet = wallet::Wallet::Create({limits, 1, 1U, true});
+        ASSERT_NE(wallet, nullptr);
+        const auto address = wallet->GenerateReceivingAddress();
+        ASSERT_TRUE(address.has_value());
+        std::vector<std::uint8_t> wallet_script{0x76U, 0xa9U, 0x14U};
+        wallet_script.insert(wallet_script.end(), address->public_key_hash.begin(),
+                             address->public_key_hash.end());
+        wallet_script.insert(wallet_script.end(), {0x88U, 0xacU});
+
+        const auto wallet_matches_active = [&](const std::vector<chain::BlockIndex>& active) {
+            std::map<chain::UTXOKey, ProjectedCoin> expected;
+            primitives::Amount expected_balance = 0;
+            for (const auto& index : active) {
+                if (index.height == 0U)
+                    continue;
+                if (!index.block.has_value())
+                    return false;
+                for (const auto& transaction : index.block->transactions) {
+                    if (!primitives::IsCoinbaseTransaction(transaction))
+                        return false;
+                    const auto txid = transaction.TxId(limits);
+                    if (!txid.has_value())
+                        return false;
+                    for (std::size_t output_index = 0U; output_index < transaction.outputs.size();
+                         ++output_index) {
+                        const auto& output = transaction.outputs[output_index];
+                        if (output.script_pubkey != wallet_script)
+                            continue;
+                        if (output_index > static_cast<std::size_t>(
+                                               std::numeric_limits<std::uint32_t>::max()) ||
+                            output.value < 0 ||
+                            expected_balance >
+                                std::numeric_limits<primitives::Amount>::max() - output.value) {
+                            return false;
+                        }
+                        const chain::UTXOKey key{*txid, static_cast<std::uint32_t>(output_index)};
+                        if (!expected
+                                 .emplace(key, ProjectedCoin{output.value, output.script_pubkey,
+                                                             index.height, true})
+                                 .second) {
+                            return false;
+                        }
+                        expected_balance += output.value;
+                    }
+                }
+            }
+
+            const auto observed = wallet->ListUTXOs();
+            if (observed.size() != expected.size() ||
+                wallet->ConfirmedBalance() != expected_balance) {
+                return false;
+            }
+            for (const auto& coin : observed) {
+                const auto found = expected.find(coin.key);
+                if (found == expected.end() || coin.output.value != found->second.value ||
+                    coin.output.script_pubkey != found->second.script_pubkey ||
+                    coin.height != found->second.height || !coin.is_coinbase || !coin.confirmed ||
+                    coin.pending_spend) {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        const auto initial_active = state->GetActiveBlockIndexes();
+        ASSERT_TRUE(initial_active.has_value());
+        ASSERT_TRUE(wallet->RebuildConfirmedState(*initial_active));
+        ASSERT_TRUE(wallet_matches_active(*initial_active));
+
+        std::size_t reorganization_count = 0U;
+        for (const auto branch : {0U, 1U, 2U}) {
+            const auto branch_depth = depth + branch;
+            auto parent = fixture->anchor.hash;
+            for (std::uint32_t height = 1U; height <= branch_depth; ++height) {
+                const auto block =
+                    Child(*fixture, parent, height,
+                          1'100U + static_cast<std::uint32_t>(branch) * 10'000U + height,
+                          std::nullopt, wallet_script);
+                ASSERT_TRUE(block.has_value())
+                    << "depth=" << depth << " branch=" << branch << " height=" << height;
+                const auto previous_tip = state->active_tip();
+                const auto accepted = state->AcceptBlock(*block);
+                ASSERT_EQ(accepted.error, chain::ChainError::kNone)
+                    << "depth=" << depth << " branch=" << branch << " height=" << height;
+                ASSERT_TRUE(accepted.block_hash.has_value());
+                if (accepted.became_active && block->header.previous_block_id != previous_tip)
+                    ++reorganization_count;
+                parent = *accepted.block_hash;
+
+                const auto active = state->GetActiveBlockIndexes();
+                ASSERT_TRUE(active.has_value());
+                ASSERT_TRUE(wallet->RebuildConfirmedState(*active))
+                    << "depth=" << depth << " branch=" << branch << " height=" << height;
+                ASSERT_TRUE(ProjectActiveState(*fixture, *state, utxos).has_value())
+                    << "depth=" << depth << " branch=" << branch << " height=" << height;
+                EXPECT_TRUE(wallet_matches_active(*active))
+                    << "depth=" << depth << " branch=" << branch << " height=" << height;
+            }
+        }
+
+        EXPECT_GE(reorganization_count, 2U) << "depth=" << depth;
+        EXPECT_EQ(state->active_height(), depth + 2U);
+        const auto before = ProjectActiveState(*fixture, *state, utxos);
+        ASSERT_TRUE(before.has_value());
+        const auto known_before = state->known_block_count();
+        const auto candidate = Child(*fixture, state->active_tip(), state->active_height() + 1U,
+                                     40'000U + depth, std::nullopt, wallet_script);
+        ASSERT_TRUE(candidate.has_value());
+        auto invalid_overpay = *candidate;
+        invalid_overpay.transactions.front().outputs.front().value += 1;
+        const auto merkle = primitives::ComputeMerkleRoot(invalid_overpay.transactions, limits);
+        ASSERT_TRUE(merkle.has_value());
+        invalid_overpay.header.merkle_root = *merkle;
+        const auto mined = consensus::MineRegtestBlock(invalid_overpay.header, 4'096U);
+        ASSERT_TRUE(mined.has_value());
+        invalid_overpay.header = mined->header;
+
+        const auto rejected = state->AcceptBlock(invalid_overpay);
+        EXPECT_EQ(rejected.error, chain::ChainError::kBlockValidationFailure);
+        EXPECT_EQ(rejected.validation_error, chain::BlockValidationError::kInvalidCoinbaseReward);
+        EXPECT_EQ(state->known_block_count(), known_before);
+        EXPECT_EQ(ProjectActiveState(*fixture, *state, utxos), before);
+        const auto active_after_rejection = state->GetActiveBlockIndexes();
+        ASSERT_TRUE(active_after_rejection.has_value());
+        ASSERT_TRUE(wallet->RebuildConfirmedState(*active_after_rejection));
+        EXPECT_TRUE(wallet_matches_active(*active_after_rejection));
+    }
+}
+
 TEST(NetworkInitialization, AtomicSeedBatchFailureDoesNotLeakPartialOutputs)
 {
     auto fixture = Synthetic();
