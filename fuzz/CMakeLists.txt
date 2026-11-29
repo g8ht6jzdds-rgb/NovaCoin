@@ -42,6 +42,9 @@ target_link_libraries(fuzz_explorer_http_response PRIVATE nova_explorer)
 nova_add_fuzzer(fuzz_explorer_snapshot_json explorer_snapshot_json_fuzz.cpp)
 target_link_libraries(fuzz_explorer_snapshot_json PRIVATE nova_explorer)
 
+nova_add_fuzzer(fuzz_explorer_snapshot_response explorer_snapshot_response_fuzz.cpp)
+target_link_libraries(fuzz_explorer_snapshot_response PRIVATE nova_explorer)
+
 nova_add_fuzzer(fuzz_compact_target compact_target_fuzz.cpp)
 target_link_libraries(fuzz_compact_target PRIVATE nova_consensus)
 
@@ -77,6 +80,7 @@ add_custom_target(nova_fuzzers DEPENDS
     fuzz_address_parser
     fuzz_explorer_http_response
     fuzz_explorer_snapshot_json
+    fuzz_explorer_snapshot_response
     fuzz_compact_target
     fuzz_peer_discovery
     fuzz_sync_admission
@@ -119,5 +123,11 @@ if(BUILD_TESTING)
             -max_len=33554432 -rss_limit_mb=256 -timeout=2
             ${CMAKE_SOURCE_DIR}/fuzz/corpus/explorer_snapshot_json)
     set_tests_properties(nova.explorer_snapshot_json_fuzz_smoke PROPERTIES
+        TIMEOUT 30 LABELS "fuzz;explorer;parser;smoke")
+    add_test(NAME nova.explorer_snapshot_response_fuzz_smoke
+        COMMAND $<TARGET_FILE:fuzz_explorer_snapshot_response> -seed=20261129 -runs=500
+            -max_len=16384 -rss_limit_mb=256 -timeout=2
+            ${CMAKE_SOURCE_DIR}/fuzz/corpus/explorer_snapshot_response)
+    set_tests_properties(nova.explorer_snapshot_response_fuzz_smoke PROPERTIES
         TIMEOUT 30 LABELS "fuzz;explorer;parser;smoke")
 endif()

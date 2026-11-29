@@ -1,20 +1,16 @@
 #include "explorer/explorer.hpp"
 #include "explorer/http_response_parser.hpp"
-
-#include "primitives/serialization.hpp"
+#include "explorer/snapshot_response_parser.hpp"
 
 #include <array>
 #include <cerrno>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <new>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -33,9 +29,6 @@ namespace nova::explorer
 {
 namespace
 {
-
-constexpr std::uint32_t kSnapshotVersion = 1U;
-constexpr std::uint64_t kMaximumSnapshotBlocks = 1'000'000U;
 
 #ifdef _WIN32
 using NativeSocket = SOCKET;
@@ -146,41 +139,6 @@ class Socket final
     return result;
 }
 
-[[nodiscard]] std::optional<std::vector<std::uint8_t>> DecodeHex(const std::string_view encoded,
-                                                                 const std::size_t maximum) noexcept
-{
-    if (encoded.empty() || (encoded.size() % 2U) != 0U || encoded.size() / 2U > maximum) {
-        return std::nullopt;
-    }
-    try {
-        std::vector<std::uint8_t> result;
-        result.reserve(encoded.size() / 2U);
-        const auto nibble = [](const char character) -> std::optional<std::uint8_t> {
-            if (character >= '0' && character <= '9') {
-                return static_cast<std::uint8_t>(character - '0');
-            }
-            if (character >= 'a' && character <= 'f') {
-                return static_cast<std::uint8_t>(character - 'a' + 10);
-            }
-            return character >= 'A' && character <= 'F'
-                       ? std::optional<std::uint8_t>{static_cast<std::uint8_t>(character - 'A' +
-                                                                               10)}
-                       : std::nullopt;
-        };
-        for (std::size_t index = 0U; index < encoded.size(); index += 2U) {
-            const auto high = nibble(encoded[index]);
-            const auto low = nibble(encoded[index + 1U]);
-            if (!high.has_value() || !low.has_value()) {
-                return std::nullopt;
-            }
-            result.push_back(static_cast<std::uint8_t>((*high << 4U) | *low));
-        }
-        return result;
-    } catch (...) {
-        return std::nullopt;
-    }
-}
-
 [[nodiscard]] std::optional<std::string> RequestSnapshot(const RpcSnapshotConfig& config) noexcept
 {
 #ifdef _WIN32
@@ -276,56 +234,9 @@ AuthenticatedRpcSnapshotSource::Create(RpcSnapshotConfig config) noexcept
 std::optional<ExplorerSnapshot> AuthenticatedRpcSnapshotSource::ReadSnapshot() const noexcept
 {
     const auto response = RequestSnapshot(config_);
-    const auto encoded = response.has_value()
-                             ? detail::ExtractRpcSnapshotHex(*response, config_.max_response_bytes)
-                             : std::nullopt;
-    const auto bytes =
-        encoded.has_value() ? DecodeHex(*encoded, config_.max_response_bytes) : std::nullopt;
-    if (!bytes.has_value()) {
-        return std::nullopt;
-    }
-    primitives::BinaryReader reader{*bytes};
-    const auto version = reader.ReadU32();
-    const auto count = reader.ReadCompactSize(kMaximumSnapshotBlocks);
-    if (!version.has_value() || *version != kSnapshotVersion || !count.has_value()) {
-        return std::nullopt;
-    }
-    // Every record contains at least its four-byte height and a one-byte
-    // compact block length.  Reject impossible counts before reserving.
-    if (*count > static_cast<std::uint64_t>(reader.remaining() / 5U) ||
-        *count > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) {
-        return std::nullopt;
-    }
-    try {
-        ExplorerSnapshot snapshot{config_.network->id,
-                                  config_.network->difficulty.target_spacing_seconds,
-                                  config_.network->pow,
-                                  config_.network->block_limits,
-                                  {}};
-        snapshot.active_blocks.reserve(static_cast<std::size_t>(*count));
-        for (std::uint64_t index = 0U; index < *count; ++index) {
-            const auto height = reader.ReadU32();
-            const auto encoded_block =
-                reader.ReadBytes(config_.network->block_limits.max_serialized_size);
-            const auto block =
-                encoded_block.has_value()
-                    ? primitives::Block::Deserialize(*encoded_block, config_.network->block_limits)
-                    : std::nullopt;
-            const auto hash =
-                block.has_value() ? primitives::ComputeBlockHash(block->header) : std::nullopt;
-            if (!height.has_value() || !block.has_value() || !hash.has_value()) {
-                return std::nullopt;
-            }
-            if (index == 0U && (*height != 0U || *hash != config_.network->genesis_hash)) {
-                return std::nullopt;
-            }
-            snapshot.active_blocks.push_back(ExplorerBlock{*height, *hash, *block});
-        }
-        return reader.RequireEnd() ? std::optional<ExplorerSnapshot>{std::move(snapshot)}
-                                   : std::nullopt;
-    } catch (...) {
-        return std::nullopt;
-    }
+    return response.has_value() ? detail::ParseRpcSnapshotBody(
+                                      *response, config_.max_response_bytes, *config_.network)
+                                : std::nullopt;
 }
 
 } // namespace nova::explorer

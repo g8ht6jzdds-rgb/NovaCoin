@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 
-MAX_SEED_BYTES = 4_096
+MAX_SEED_BYTES = 16_384
 MANIFEST_LINE = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9._-]+)\Z")
 
 
@@ -45,6 +45,8 @@ def main() -> int:
         names.append(name)
     if names != sorted(names):
         return fail("manifest entries are not in ordinal filename order")
+    if not names:
+        return fail("manifest must contain at least one seed")
 
     try:
         entries = list(corpus_dir.iterdir())
