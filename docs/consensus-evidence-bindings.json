@@ -92,9 +92,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFinalityZeroAndThresholdSwitch",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 747,
+            "line": 748,
             "token": "TEST(MainnetConsensusBoundary, OwnerFinalityZeroAndThresholdSwitch)",
-            "sha256": "852697aa7528331b910e9b9dc753cff91d21a8afade4bf0afd4daddbfcebbc6f"
+            "sha256": "c052599a9cbbc554708a3d1079a65c82bffbbf0c4714aff668d8bc76770589d1"
           }
         },
         "negative": {
@@ -102,9 +102,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFinalityZeroAndThresholdSwitch",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 747,
+            "line": 748,
             "token": "TEST(MainnetConsensusBoundary, OwnerFinalityZeroAndThresholdSwitch)",
-            "sha256": "852697aa7528331b910e9b9dc753cff91d21a8afade4bf0afd4daddbfcebbc6f"
+            "sha256": "c052599a9cbbc554708a3d1079a65c82bffbbf0c4714aff668d8bc76770589d1"
           }
         },
         "boundary": {
@@ -112,9 +112,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFinalityZeroAndThresholdSwitch",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 747,
+            "line": 748,
             "token": "TEST(MainnetConsensusBoundary, OwnerFinalityZeroAndThresholdSwitch)",
-            "sha256": "852697aa7528331b910e9b9dc753cff91d21a8afade4bf0afd4daddbfcebbc6f"
+            "sha256": "c052599a9cbbc554708a3d1079a65c82bffbbf0c4714aff668d8bc76770589d1"
           }
         }
       },
@@ -208,9 +208,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerCoinbaseHeightSuffixAndSizeBounds",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 770,
+            "line": 771,
             "token": "TEST(MainnetConsensusBoundary, OwnerCoinbaseHeightSuffixAndSizeBounds)",
-            "sha256": "852697aa7528331b910e9b9dc753cff91d21a8afade4bf0afd4daddbfcebbc6f"
+            "sha256": "c052599a9cbbc554708a3d1079a65c82bffbbf0c4714aff668d8bc76770589d1"
           }
         },
         "negative": {
@@ -218,9 +218,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerCoinbaseHeightSuffixAndSizeBounds",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 770,
+            "line": 771,
             "token": "TEST(MainnetConsensusBoundary, OwnerCoinbaseHeightSuffixAndSizeBounds)",
-            "sha256": "852697aa7528331b910e9b9dc753cff91d21a8afade4bf0afd4daddbfcebbc6f"
+            "sha256": "c052599a9cbbc554708a3d1079a65c82bffbbf0c4714aff668d8bc76770589d1"
           }
         },
         "boundary": {
@@ -228,9 +228,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerCoinbaseHeightSuffixAndSizeBounds",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 770,
+            "line": 771,
             "token": "TEST(MainnetConsensusBoundary, OwnerCoinbaseHeightSuffixAndSizeBounds)",
-            "sha256": "852697aa7528331b910e9b9dc753cff91d21a8afade4bf0afd4daddbfcebbc6f"
+            "sha256": "c052599a9cbbc554708a3d1079a65c82bffbbf0c4714aff668d8bc76770589d1"
           }
         }
       },
@@ -463,9 +463,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFutureClockExactOverflowThreshold",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 817,
+            "line": 863,
             "token": "TEST(MainnetConsensusBoundary, OwnerFutureClockExactOverflowThreshold)",
-            "sha256": "852697aa7528331b910e9b9dc753cff91d21a8afade4bf0afd4daddbfcebbc6f"
+            "sha256": "c052599a9cbbc554708a3d1079a65c82bffbbf0c4714aff668d8bc76770589d1"
           }
         },
         "negative": {
@@ -473,9 +473,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFutureClockExactOverflowThreshold",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 817,
+            "line": 863,
             "token": "TEST(MainnetConsensusBoundary, OwnerFutureClockExactOverflowThreshold)",
-            "sha256": "852697aa7528331b910e9b9dc753cff91d21a8afade4bf0afd4daddbfcebbc6f"
+            "sha256": "c052599a9cbbc554708a3d1079a65c82bffbbf0c4714aff668d8bc76770589d1"
           }
         },
         "boundary": {
@@ -483,9 +483,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFutureClockExactOverflowThreshold",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 817,
+            "line": 863,
             "token": "TEST(MainnetConsensusBoundary, OwnerFutureClockExactOverflowThreshold)",
-            "sha256": "852697aa7528331b910e9b9dc753cff91d21a8afade4bf0afd4daddbfcebbc6f"
+            "sha256": "c052599a9cbbc554708a3d1079a65c82bffbbf0c4714aff668d8bc76770589d1"
           }
         }
       },
