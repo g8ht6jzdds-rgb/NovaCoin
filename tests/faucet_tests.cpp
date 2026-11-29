@@ -243,6 +243,35 @@ TEST(FaucetRpcResponseParser, RejectsMalformedStatusHeadersLengthAndJsonRpcBody)
     }
 }
 
+TEST(FaucetRpcResponseParser, RejectsTransferEncodingAlongsideContentLength)
+{
+    constexpr std::string_view txid{
+        "0000000000000000000000000000000000000000000000000000000000000000"};
+    const std::string body{"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"" + std::string{txid} +
+                           "\"}"};
+    const auto make_response = [&body](const std::string_view transfer_encoding) {
+        return std::string{"HTTP/1.1 200 OK\r\nContent-Length: "} + std::to_string(body.size()) +
+               "\r\nTransfer-Encoding: " + std::string{transfer_encoding} + "\r\n\r\n" + body;
+    };
+
+    for (const auto& transfer_encoding : {"chunked", "identity"}) {
+        const auto response = make_response(transfer_encoding);
+        EXPECT_FALSE(nova::faucet::detail::ParsePayoutRpcHttpResponse(response, 4'096U).has_value())
+            << transfer_encoding;
+    }
+
+    const auto malformed_name = std::string{"HTTP/1.1 200 OK\r\nContent-Length: "} +
+                                std::to_string(body.size()) +
+                                "\r\nTransfer-Encoding : chunked\r\n\r\n" + body;
+    EXPECT_FALSE(
+        nova::faucet::detail::ParsePayoutRpcHttpResponse(malformed_name, 4'096U).has_value());
+
+    const auto folded = std::string{"HTTP/1.1 200 OK\r\nContent-Length: "} +
+                        std::to_string(body.size()) + "\r\n Transfer-Encoding: chunked\r\n\r\n" +
+                        body;
+    EXPECT_FALSE(nova::faucet::detail::ParsePayoutRpcHttpResponse(folded, 4'096U).has_value());
+}
+
 TEST(FaucetRpcResponseParser, EnforcesTheConfiguredWholeResponseSizeBoundary)
 {
     constexpr std::string_view body{

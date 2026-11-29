@@ -11,25 +11,56 @@ namespace nova::faucet::detail
 namespace
 {
 
+[[nodiscard]] bool IsTokenCharacter(const unsigned char character) noexcept
+{
+    constexpr std::string_view kPunctuation{"!#$%&'*+-.^_`|~"};
+    return (character >= '0' && character <= '9') || (character >= 'a' && character <= 'z') ||
+           (character >= 'A' && character <= 'Z') ||
+           kPunctuation.find(static_cast<char>(character)) != std::string_view::npos;
+}
+
 [[nodiscard]] std::optional<std::size_t> ContentLength(const std::string_view headers) noexcept
 {
-    constexpr std::string_view kName{"content-length:"};
+    constexpr std::string_view kContentLength{"content-length"};
+    constexpr std::string_view kTransferEncoding{"transfer-encoding"};
     std::optional<std::size_t> result;
-    std::size_t position{};
+    const auto status_line_end = headers.find("\r\n");
+    if (status_line_end == std::string_view::npos) {
+        return std::nullopt;
+    }
+    std::size_t position = status_line_end + 2U;
     while (position < headers.size()) {
         const auto line_end = headers.find("\r\n", position);
         const auto end = line_end == std::string_view::npos ? headers.size() : line_end;
         const auto line = headers.substr(position, end - position);
+        const auto colon = line.find(':');
+        if (line.empty() || line.front() == ' ' || line.front() == '\t' ||
+            colon == std::string_view::npos || colon == 0U) {
+            return std::nullopt;
+        }
+        const auto field_name = line.substr(0U, colon);
+        for (const auto character : field_name) {
+            if (!IsTokenCharacter(static_cast<unsigned char>(character))) {
+                return std::nullopt;
+            }
+        }
         std::string lower;
         lower.reserve(line.size());
         for (const auto character : line) {
             lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(character))));
         }
-        if (lower.starts_with(kName)) {
+        const auto lower_name = std::string_view{lower}.substr(0U, colon);
+        if (lower_name == kTransferEncoding) {
+            // This parser supports only Content-Length framing. Reject obsolete
+            // folded headers and transfer codings instead of interpreting an
+            // ambiguous response body as a payout transaction identifier.
+            return std::nullopt;
+        }
+        if (lower_name == kContentLength) {
             if (result.has_value()) {
                 return std::nullopt;
             }
-            auto value = std::string_view{lower}.substr(kName.size());
+            auto value = std::string_view{lower}.substr(colon + 1U);
             while (!value.empty() && value.front() == ' ') {
                 value.remove_prefix(1U);
             }

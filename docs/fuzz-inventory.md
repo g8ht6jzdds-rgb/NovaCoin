@@ -19,7 +19,7 @@ exit code, crashes/sanitizer findings and measured coverage when available.
 | Body request retry state | fuzz_body_request_recovery | Budget/expiry/allocation failure controls |
 | Bootstrap file reader | fuzz_bootstrap_reader | Byte cap not a time bound for arbitrary blocking streams |
 | Offline journal/identity/replay | fuzz_offline_inspection | Canonical/corruption/report/resource/state immutability |
-| Faucet outbound RPC HTTP/JSON-RPC response | fuzz_faucet_rpc_response | Status, Content-Length, exact txid result grammar and whole-response bound; no socket transport |
+| Faucet outbound RPC HTTP/JSON-RPC response | fuzz_faucet_rpc_response | Status, Content-Length-only framing (Transfer-Encoding, folded headers and malformed field names rejected), exact txid result grammar and whole-response bound; no socket transport |
 | Remaining RPC JSON/HTTP, encrypted wallet file, supporting-service HTTP/config parsers | NO COMPLETE TARGET MAPPING | Existing unit tests are not fuzz coverage. The faucet-client response parser is separately mapped; other RPC paths, wallet imports and service parsers still need bounded targets before Gate 8 PASS. |
 
 Use bounded smoke runs with fixed seed and input/RSS limits to validate targets;
