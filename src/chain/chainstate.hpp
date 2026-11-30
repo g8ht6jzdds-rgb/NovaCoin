@@ -256,6 +256,9 @@ class ChainState final
 
   private:
     friend class NetworkChainInitializer;
+#if defined(NOVA_CHAINSTATE_SCALE_TARGET_TEST_ACCESS)
+    friend class ChainStateScaleTargetTestAccess;
+#endif
 
     template <typename Operation>
     [[nodiscard]] PreparationResult
@@ -273,6 +276,9 @@ class ChainState final
     BuildContext(const BlockIndex& parent, std::uint32_t candidate_time) const;
     [[nodiscard]] std::optional<std::uint32_t>
     ExpectedBits(const BlockIndex& parent, std::uint32_t candidate_time) const noexcept;
+    [[nodiscard]] static std::optional<consensus::Target256>
+    ScaleTarget(const consensus::Target256& target, std::uint32_t multiplier,
+                std::uint32_t divisor) noexcept;
     [[nodiscard]] const BlockIndex* Ancestor(const BlockIndex& start,
                                              std::uint32_t height) const noexcept;
     [[nodiscard]] ChainResult ReorganizeChain(const crypto::Hash256& new_tip) noexcept;
