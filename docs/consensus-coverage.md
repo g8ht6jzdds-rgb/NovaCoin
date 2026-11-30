@@ -33,10 +33,12 @@ missing dedicated coverage and blocks Gate 2. No case is skipped to obtain PASS.
 | C25 Immutable-v0 version policy | primitives/block.cpp; primitives/transaction.cpp; net/p2p.cpp | `VersionPolicy.SerializedVersionsDoNotSelectConsensusRules` | NONE: no alternate rule exists to activate | `VersionPolicy.HeaderVersionsDoNotSelectConsensusRules`; `VersionPolicy.TransportVersionsAboveTheMinimumDoNotSelectConsensusRules` |
 
 PR #71 adds signed-spend coverage to C23 at depths 1, 10, and 100. Its test
-builds three successively longer competing branches, requires at least two
-active-chain switches, and reconstructs the active UTXO projection after each
-accepted block. It checks tip, height, cumulative work, and displaced/winning
-outputs; an invalid overpaying extension must leave that projection unchanged.
+builds three successively longer competing branches and measures each switch's
+actual disconnected suffix from the before/after active-index paths. It asserts
+exact disconnect depths of 1/2, 10/11, and 100/101 blocks, then reconstructs the
+active UTXO projection after each accepted block. It checks tip, height,
+cumulative work, and displaced/winning outputs; an invalid overpaying extension
+must leave that projection unchanged.
 The wallet observer test also rebuilds confirmed wallet state after every
 accepted block across those competing branches, each of which contains a
 wallet-signed spend of the synthetic anchor output. It compares wallet outpoints,

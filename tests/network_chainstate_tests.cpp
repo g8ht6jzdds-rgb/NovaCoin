@@ -500,6 +500,7 @@ TEST(MainnetReadiness,
         chain::UTXOKey winning_tip_output{};
         chain::Coin winning_tip_coin{};
         std::vector<chain::ChainWork> losing_works;
+        std::vector<std::pair<std::uint32_t, std::size_t>> reorganization_disconnect_depths;
         std::size_t reorganization_count = 0U;
         for (const auto branch : {0U, 1U, 2U}) {
             const auto branch_depth = depth + branch;
@@ -522,12 +523,26 @@ TEST(MainnetReadiness,
                 ASSERT_TRUE(block.has_value())
                     << "depth=" << depth << " branch=" << branch << " height=" << height;
                 const auto previous_tip = state->active_tip();
+                const auto previous_active = state->GetActiveBlockIndexes();
+                ASSERT_TRUE(previous_active.has_value());
                 const auto accepted = state->AcceptBlock(*block);
                 ASSERT_EQ(accepted.error, chain::ChainError::kNone)
                     << "depth=" << depth << " branch=" << branch << " height=" << height;
                 ASSERT_TRUE(accepted.block_hash.has_value());
-                if (accepted.became_active && block->header.previous_block_id != previous_tip)
+                if (accepted.became_active && block->header.previous_block_id != previous_tip) {
                     ++reorganization_count;
+                    const auto current_active = state->GetActiveBlockIndexes();
+                    ASSERT_TRUE(current_active.has_value());
+                    std::size_t common_prefix = 0U;
+                    while (common_prefix < previous_active->size() &&
+                           common_prefix < current_active->size() &&
+                           (*previous_active)[common_prefix].hash ==
+                               (*current_active)[common_prefix].hash) {
+                        ++common_prefix;
+                    }
+                    reorganization_disconnect_depths.emplace_back(
+                        branch, previous_active->size() - common_prefix);
+                }
                 parent = *accepted.block_hash;
 
                 const auto& last_transaction = block->transactions.back();
@@ -560,6 +575,9 @@ TEST(MainnetReadiness,
         }
 
         ASSERT_GE(reorganization_count, 2U);
+        ASSERT_EQ(reorganization_disconnect_depths.size(), 2U);
+        EXPECT_EQ(reorganization_disconnect_depths[0], std::make_pair(1U, depth));
+        EXPECT_EQ(reorganization_disconnect_depths[1], std::make_pair(2U, depth + 1U));
         ASSERT_EQ(state->active_height(), depth + 2U);
         ASSERT_EQ(losing_last_rewards.size(), 2U);
         ASSERT_EQ(losing_tip_outputs.size(), 2U);
