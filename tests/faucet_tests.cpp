@@ -254,12 +254,11 @@ TEST(FaucetRpcResponseParser, RejectsControlBytesInStatusAndHeaderValues)
         if (control == static_cast<unsigned int>('\t')) {
             continue;
         }
-        auto response = std::string{"HTTP/1.1 200 OK\r\nContent-Length: "} + length +
-                        "\r\nX-Extension: value";
+        auto response =
+            std::string{"HTTP/1.1 200 OK\r\nContent-Length: "} + length + "\r\nX-Extension: value";
         response.push_back(static_cast<char>(control));
         response += "tail\r\n\r\n" + body;
-        EXPECT_FALSE(
-            nova::faucet::detail::ParsePayoutRpcHttpResponse(response, 4'096U).has_value())
+        EXPECT_FALSE(nova::faucet::detail::ParsePayoutRpcHttpResponse(response, 4'096U).has_value())
             << control;
     }
     const auto del = std::string{"HTTP/1.1 200 OK\r\nContent-Length: "} + length +
