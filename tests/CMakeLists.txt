@@ -40,12 +40,22 @@ add_executable(nova_unit_tests
     network_identity_tests.cpp
     bootstrap_tests.cpp
     explorer_tests.cpp
+    explorer_http_response_parser_tests.cpp
+    explorer_snapshot_json_parser_tests.cpp
+    explorer_snapshot_response_parser_tests.cpp
     faucet_tests.cpp
     property_tests.cpp)
 nova_apply_project_options(nova_unit_tests)
 target_link_libraries(nova_unit_tests PRIVATE nova_version nova_legacy_node_test_support)
 
 find_package(Python3 3.8 COMPONENTS Interpreter REQUIRED)
+add_test(NAME nova.explorer_snapshot_response_fuzz_corpus_manifest
+    COMMAND ${Python3_EXECUTABLE} -B
+        ${CMAKE_SOURCE_DIR}/scripts/test_explorer_http_fuzz_corpus.py
+        ${CMAKE_SOURCE_DIR}/fuzz/corpus/explorer_snapshot_response
+        ${CMAKE_SOURCE_DIR}/fuzz/corpus/explorer_snapshot_response.sha256)
+set_tests_properties(nova.explorer_snapshot_response_fuzz_corpus_manifest PROPERTIES
+    TIMEOUT 10 LABELS "fuzz;explorer;parser;manifest")
 add_executable(nova_generation_crash_worker generation_crash_worker.cpp)
 add_executable(nova_utxo_replay_inspector utxo_replay_inspector.cpp)
 nova_apply_project_options(nova_utxo_replay_inspector)
