@@ -1,2 +1,4 @@
 test/data/protocol/*.ncpv text eol=lf
 test/data/protocol/MANIFEST.sha256 text eol=lf
+fuzz/corpus/faucet_rpc_response/* binary
+fuzz/corpus/faucet_rpc_response.sha256 text eol=lf
