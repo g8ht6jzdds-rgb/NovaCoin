@@ -11,16 +11,91 @@ permissions:
 jobs:
   deterministic-regtest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Install validation dependencies
-        run: sudo apt-get update && sudo apt-get install --yes ninja-build clang-18 libgtest-dev libsecp256k1-dev libssl-dev
-      - name: Compare offline REGTEST corpus across O0, O2 and O3
+        run: sudo apt-get update && sudo apt-get install --yes ninja-build clang-18 gcc-13 g++-13 libgtest-dev libsecp256k1-dev libssl-dev
+      - name: Compare offline REGTEST corpus across Clang/GCC and O0, O2 and O3
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p readiness-results
+          mkdir -p build/readiness-results
+          clang-18 --version | sed -n '1p' > build/readiness-results/compiler-versions.txt
+          g++-13 --version | sed -n '1p' >> build/readiness-results/compiler-versions.txt
+          {
+            cat /etc/os-release
+            uname -a
+            cmake --version | sed -n '1p'
+            ninja --version
+            ld --version | sed -n '1p'
+            dpkg-query -W -f='${binary:Package} ${Version}\n' \
+              binutils ninja-build clang-18 g++-13 libgtest-dev libsecp256k1-dev libssl-dev
+          } > build/readiness-results/build-environment.txt
+
+          capture_outputs() {
+            local prefix="$1"
+            local build_dir="$2"
+            local vector="$build_dir/tests/nova_readiness_vectors"
+            local freeze="$build_dir/src/inspection/nova-freeze-corpus"
+            local daemon="$build_dir/src/daemon/novacoind"
+            local suffix
+            local output
+            local repeated
+            for suffix in readiness protocol-corpus freeze-version daemon-version; do
+              case "$suffix" in
+                readiness)
+                  output="build/readiness-results/$prefix.txt"
+                  repeated="build/readiness-results/$prefix-repeat.txt"
+                  "$vector" > "$output"
+                  "$vector" > "$repeated"
+                  ;;
+                protocol-corpus)
+                  output="build/readiness-results/$prefix-protocol-corpus.txt"
+                  repeated="build/readiness-results/$prefix-protocol-corpus-repeat.txt"
+                  "$freeze" --regtest-testnet > "$output"
+                  "$freeze" --regtest-testnet > "$repeated"
+                  ;;
+                freeze-version)
+                  output="build/readiness-results/$prefix-freeze-version.txt"
+                  repeated="build/readiness-results/$prefix-freeze-version-repeat.txt"
+                  "$freeze" --version > "$output"
+                  "$freeze" --version > "$repeated"
+                  ;;
+                daemon-version)
+                  output="build/readiness-results/$prefix-daemon-version.txt"
+                  repeated="build/readiness-results/$prefix-daemon-version-repeat.txt"
+                  "$daemon" --version > "$output"
+                  "$daemon" --version > "$repeated"
+                  ;;
+              esac
+              if ! cmp -s "$output" "$repeated"; then
+                diff -u "$output" "$repeated" || true
+                echo "ERROR: repeated $prefix $suffix output differs" >&2
+                exit 1
+              fi
+            done
+            awk -F '|' 'NF != 9 { bad = 1 }
+                         NR == 1 && $1 != "1" { bad = 1 }
+                         NR == 2 && $1 != "10" { bad = 1 }
+                         NR == 3 && $1 != "100" { bad = 1 }
+                         NR <= 3 && ($2 !~ /^[0-9]+$/ || $3 !~ /^[0-9]+$/) { bad = 1 }
+                         NR <= 3 {
+                           for (i = 4; i <= 8; i++) if (length($i) != 64 || $i ~ /[^0-9a-f]/) bad = 1
+                           if (length($9) != 128 || $9 ~ /[^0-9a-f]/) bad = 1
+                         }
+                         END { if (NR != 3 || bad) exit 1 }' "build/readiness-results/$prefix.txt"
+          }
+
+          compare_outputs() {
+            local baseline="$1"
+            local candidate="$2"
+            diff -u "build/readiness-results/$baseline.txt" "build/readiness-results/$candidate.txt"
+            diff -u "build/readiness-results/$baseline-protocol-corpus.txt" "build/readiness-results/$candidate-protocol-corpus.txt"
+            diff -u "build/readiness-results/$baseline-freeze-version.txt" "build/readiness-results/$candidate-freeze-version.txt"
+            diff -u "build/readiness-results/$baseline-daemon-version.txt" "build/readiness-results/$candidate-daemon-version.txt"
+          }
+
           for config in debug release o3; do
             case "$config" in
               debug) type=Debug; flags=-O0 ;;
@@ -30,21 +105,40 @@ jobs:
             CC=clang-18 CXX=clang++-18 cmake -S . -B "build/$config" -G Ninja \
               -DCMAKE_BUILD_TYPE="$type" -DCMAKE_CXX_FLAGS="$flags" \
               -DCMAKE_CXX_FLAGS_RELEASE="$flags -DNDEBUG"
-            cmake --build "build/$config" --parallel 2 --target nova_readiness_vectors novacoind
-            "build/$config/tests/nova_readiness_vectors" > "readiness-results/$config.txt"
+            cmake --build "build/$config" --parallel 2 --target nova_readiness_vectors novacoind nova-freeze-corpus
+            capture_outputs "$config" "build/$config"
             ctest --test-dir "build/$config" --output-on-failure -R 'nova.(mainnet_lock|readiness_policy|readiness_vectors)$'
           done
-          diff -u readiness-results/debug.txt readiness-results/release.txt
-          diff -u readiness-results/debug.txt readiness-results/o3.txt
-          python3 -B scripts/check_mainnet_readiness.py > readiness-results/gates.json
+          compare_outputs debug release
+          compare_outputs debug o3
+          for config in debug release o3; do
+            case "$config" in
+              debug) type=Debug; flags=-O0 ;;
+              release) type=Release; flags=-O2 ;;
+              o3) type=Release; flags=-O3 ;;
+            esac
+            cmake -S . -B "build/gcc-$config" -G Ninja \
+              -DCMAKE_BUILD_TYPE="$type" -DCMAKE_C_FLAGS="$flags" \
+              -DCMAKE_CXX_FLAGS="$flags" \
+              -DCMAKE_CXX_FLAGS_RELEASE="$flags -DNDEBUG" \
+              -DCMAKE_C_COMPILER=gcc-13 -DCMAKE_CXX_COMPILER=g++-13
+            cmake --build "build/gcc-$config" --parallel 2 --target nova_readiness_vectors novacoind nova-freeze-corpus
+            capture_outputs "gcc-$config" "build/gcc-$config"
+            ctest --test-dir "build/gcc-$config" --output-on-failure -R 'nova.(mainnet_lock|readiness_policy|readiness_vectors)$'
+          done
+          for config in debug release o3; do
+            compare_outputs debug "gcc-$config"
+          done
+          python3 -B scripts/check_mainnet_readiness.py > build/readiness-results/gates.json
           if python3 -B scripts/check_mainnet_readiness.py --activation-check; then
             echo 'ERROR: activation must remain forbidden' >&2
             exit 1
           fi
+          (cd build/readiness-results && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: locked-mainnet-readiness-fixtures
-          path: readiness-results
+          path: build/readiness-results
           if-no-files-found: warn
           retention-days: 30

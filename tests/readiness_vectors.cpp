@@ -4,6 +4,8 @@
 
 int main()
 {
+    // depth|height|coins|block-hash digest|txid digest|non-genesis Merkle-root digest|
+    // UTXO digest|active tip|chainwork
     for (const auto depth : {1U, 10U, 100U}) {
         const auto result = nova::readiness::Reorganize(depth);
         if (!result.has_value()) {
@@ -11,8 +13,8 @@ int main()
             return 1;
         }
         std::cout << depth << '|' << result->height << '|' << result->coins << '|' << result->blocks
-                  << '|' << result->transactions << '|' << result->utxos << '|' << result->tip
-                  << '|' << result->chainwork << '\n';
+                  << '|' << result->transactions << '|' << result->merkle_roots << '|'
+                  << result->utxos << '|' << result->tip << '|' << result->chainwork << '\n';
     }
     return 0;
 }
