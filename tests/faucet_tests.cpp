@@ -222,6 +222,7 @@ TEST(FaucetRpcResponseParser, RejectsMalformedStatusHeadersLengthAndJsonRpcBody)
                "\r\n\r\n" + std::string{body};
     };
     const auto body_size = std::to_string(valid_body.size());
+    const std::string trailing_json{valid_body + " trailing"};
     const auto overflow_length = std::to_string((std::numeric_limits<std::size_t>::max)()) + "0";
     const std::array malformed{
         make_response("500 Internal Server Error", "Content-Length: " + body_size, valid_body),
@@ -235,7 +236,8 @@ TEST(FaucetRpcResponseParser, RejectsMalformedStatusHeadersLengthAndJsonRpcBody)
                       "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"" + std::string{txid} + "\"}"),
         make_response("200 OK", "Content-Length: " + body_size,
                       "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"not-a-hash\"}"),
-        make_response("200 OK", "Content-Length: " + body_size, valid_body + " trailing"),
+        make_response("200 OK", "Content-Length: " + std::to_string(trailing_json.size()),
+                      trailing_json),
     };
     for (const auto& response : malformed) {
         EXPECT_FALSE(nova::faucet::detail::ParsePayoutRpcHttpResponse(response, 4'096U).has_value())
