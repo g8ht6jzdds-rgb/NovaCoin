@@ -43,6 +43,11 @@ wallet-signed spend of the synthetic anchor output. It compares wallet outpoints
 values, scripts, heights, coinbase flags, and balance with an independent replay,
 including after a rejected overpaying candidate. These are in-memory synthetic
 fixtures; they do not establish durable wallet persistence or storage recovery.
+The invalid competing-branch case is rejected during block admission before a
+reorganization starts: its overpaying child would give an already indexed
+inactive branch more cumulative work, but the invalid candidate must not be
+indexed or change the active state. This does not substitute for the separately
+fault-injected disconnect/connect/restore tests in `ChainStateAtomicity.*`.
 
 ## Stable clause-to-triad trace
 
