@@ -540,8 +540,8 @@ TEST(MainnetReadiness,
                                (*current_active)[common_prefix].hash) {
                         ++common_prefix;
                     }
-                    reorganization_disconnect_depths.emplace_back(
-                        branch, previous_active->size() - common_prefix);
+                    const auto disconnected_blocks = previous_active->size() - common_prefix;
+                    reorganization_disconnect_depths.emplace_back(branch, disconnected_blocks);
                 }
                 parent = *accepted.block_hash;
 
