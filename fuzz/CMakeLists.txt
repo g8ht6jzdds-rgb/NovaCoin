@@ -118,6 +118,13 @@ if(BUILD_TESTING)
             ${CMAKE_SOURCE_DIR}/fuzz/corpus/explorer_snapshot_json.sha256)
     set_tests_properties(nova.explorer_snapshot_json_fuzz_corpus_manifest PROPERTIES
         TIMEOUT 10 LABELS "fuzz;explorer;parser;manifest")
+    add_test(NAME nova.explorer_snapshot_response_fuzz_corpus_manifest
+        COMMAND ${Python3_EXECUTABLE} -B
+            ${CMAKE_SOURCE_DIR}/scripts/test_explorer_http_fuzz_corpus.py
+            ${CMAKE_SOURCE_DIR}/fuzz/corpus/explorer_snapshot_response
+            ${CMAKE_SOURCE_DIR}/fuzz/corpus/explorer_snapshot_response.sha256)
+    set_tests_properties(nova.explorer_snapshot_response_fuzz_corpus_manifest PROPERTIES
+        TIMEOUT 10 LABELS "fuzz;explorer;parser;manifest")
     add_test(NAME nova.explorer_snapshot_json_fuzz_smoke
         COMMAND $<TARGET_FILE:fuzz_explorer_snapshot_json> -seed=20261127 -runs=500
             -max_len=33554432 -rss_limit_mb=256 -timeout=2
