@@ -32,9 +32,9 @@
           "assertion": "ProtocolConformance.OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1955,
+            "line": 2003,
             "token": "TEST(ProtocolConformance, OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "negative": {
@@ -42,9 +42,9 @@
           "assertion": "ProtocolConformance.OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1955,
+            "line": 2003,
             "token": "TEST(ProtocolConformance, OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "boundary": {
@@ -52,9 +52,9 @@
           "assertion": "ProtocolConformance.OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1955,
+            "line": 2003,
             "token": "TEST(ProtocolConformance, OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         }
       },
@@ -153,9 +153,9 @@
           "assertion": "ProtocolConformance.OwnerOutpointPredicatesAndExistenceAreSeparate",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1930,
+            "line": 1978,
             "token": "TEST(ProtocolConformance, OwnerOutpointPredicatesAndExistenceAreSeparate)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "negative": {
@@ -163,9 +163,9 @@
           "assertion": "ProtocolConformance.OwnerOutpointPredicatesAndExistenceAreSeparate",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1930,
+            "line": 1978,
             "token": "TEST(ProtocolConformance, OwnerOutpointPredicatesAndExistenceAreSeparate)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "boundary": {
@@ -173,9 +173,9 @@
           "assertion": "ProtocolConformance.OwnerOutpointPredicatesAndExistenceAreSeparate",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1930,
+            "line": 1978,
             "token": "TEST(ProtocolConformance, OwnerOutpointPredicatesAndExistenceAreSeparate)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         }
       },
@@ -263,9 +263,9 @@
           "assertion": "ProtocolConformance.OwnerDerScalarAndLowSBoundaries",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1970,
+            "line": 2018,
             "token": "TEST(ProtocolConformance, OwnerDerScalarAndLowSBoundaries)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "negative": {
@@ -273,9 +273,9 @@
           "assertion": "ProtocolConformance.OwnerDerScalarAndLowSBoundaries",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1970,
+            "line": 2018,
             "token": "TEST(ProtocolConformance, OwnerDerScalarAndLowSBoundaries)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "boundary": {
@@ -283,9 +283,9 @@
           "assertion": "ProtocolConformance.OwnerDerScalarAndLowSBoundaries",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1970,
+            "line": 2018,
             "token": "TEST(ProtocolConformance, OwnerDerScalarAndLowSBoundaries)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         }
       },
@@ -343,9 +343,9 @@
           "assertion": "ProtocolConformance.OwnerCompactEncodingTruncatesWithoutRoundingUp",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 2045,
+            "line": 2093,
             "token": "TEST(ProtocolConformance, OwnerCompactEncodingTruncatesWithoutRoundingUp)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "negative": {
@@ -353,9 +353,9 @@
           "assertion": "ProtocolConformance.OwnerCompactEncodingTruncatesWithoutRoundingUp",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 2045,
+            "line": 2093,
             "token": "TEST(ProtocolConformance, OwnerCompactEncodingTruncatesWithoutRoundingUp)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "boundary": {
@@ -363,9 +363,9 @@
           "assertion": "ProtocolConformance.OwnerCompactEncodingTruncatesWithoutRoundingUp",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 2045,
+            "line": 2093,
             "token": "TEST(ProtocolConformance, OwnerCompactEncodingTruncatesWithoutRoundingUp)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         }
       },
@@ -403,9 +403,9 @@
           "assertion": "ProtocolConformance.OwnerExactFullSchedulesAndFinalEra",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 2017,
+            "line": 2065,
             "token": "TEST(ProtocolConformance, OwnerExactFullSchedulesAndFinalEra)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "negative": {
@@ -413,9 +413,9 @@
           "assertion": "ProtocolConformance.OwnerExactFullSchedulesAndFinalEra",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 2017,
+            "line": 2065,
             "token": "TEST(ProtocolConformance, OwnerExactFullSchedulesAndFinalEra)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "boundary": {
@@ -423,9 +423,9 @@
           "assertion": "ProtocolConformance.OwnerExactFullSchedulesAndFinalEra",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 2017,
+            "line": 2065,
             "token": "TEST(ProtocolConformance, OwnerExactFullSchedulesAndFinalEra)",
-            "sha256": "1a0dee5b50391dc8fbc6fb1507b51cb1859c2233c50d23d182225c448d52b59f"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         }
       },
