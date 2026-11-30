@@ -24,7 +24,7 @@ records; the PR's exact head binds their manifest and replay assertions.
 | 12 Block hash | block/network-parameter tests | IMPLEMENTED AND TESTED |
 | 13 Merkle tree | block tests; `merkle.ncpv` | IMPLEMENTED AND TESTED |
 | 14 Proof of work | PoW tests; `target_pow.ncpv` | IMPLEMENTED AND TESTED |
-| 15 Difficulty | PoW/network-parameter tests; 15 `difficulty_adjustment` records replayed through complete immutable TESTNET/REGTEST histories by `ProtocolConformance.DifficultyVectorsReplayImmutableNetworkHistories` | IMPLEMENTED BUT INSUFFICIENTLY TESTED |
+| 15 Difficulty | PoW/network-parameter tests; 17 `difficulty_adjustment` records replayed through complete immutable TESTNET/REGTEST histories by `ProtocolConformance.DifficultyVectorsReplayImmutableNetworkHistories` | IMPLEMENTED BUT INSUFFICIENTLY TESTED |
 | 16 Timestamps | validation boundary tests | IMPLEMENTED BUT INSUFFICIENTLY TESTED |
 | 17 Monetary policy | monetary tests; `subsidy.ncpv` | IMPLEMENTED AND TESTED |
 | 18 Block validation | validation tests | IMPLEMENTED BUT INSUFFICIENTLY TESTED |
@@ -126,13 +126,14 @@ belong in the accompanying external evidence packet, not presumed passes here.
 
 ## TASK022 difficulty-vector follow-up
 
-The fifteen additive `difficulty_adjustment` records in `test/data/protocol/` are
-bound to actual immutable TESTNET/REGTEST parameters and replayed using complete
+The seventeen additive `difficulty_adjustment` records in `test/data/protocol/`
+are bound to actual immutable TESTNET/REGTEST parameters and replayed using complete
 validated TESTNET ancestry through `ChainState::AcceptBlock`. Three TESTNET
 retarget records expose elapsed times 302399, 302400 and 302401 seconds; four
 records cover expected-bits acceptance/rejection at the 1200/1201-second delay
-threshold after an accepted retarget; five cover the upper clamp at exactly
-four timespans and one second above, the powLimit cap, and wrong-bits rejection;
+threshold after an accepted retarget; seven cover the upper clamp one second
+below, exactly at, and one second above four timespans, both neighboring
+wrong-bits rejections, the powLimit cap, and its wrong-bits rejection;
 two records cover REGTEST's actual no-retargeting profile. One record rejects
 incorrect retarget bits at the exact lower-clamp boundary. The vector format
 documents integer intermediate fields and independent oracle provenance.

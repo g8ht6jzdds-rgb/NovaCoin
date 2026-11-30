@@ -1170,7 +1170,7 @@ TEST(ProtocolConformance, DifficultyVectorsReplayImmutableNetworkHistories)
         EXPECT_EQ(Field(*record, "id"), entry.path().stem().string());
         vectors.emplace(Field(*record, "id"), *record);
     }
-    ASSERT_EQ(vectors.size(), 15U);
+    ASSERT_EQ(vectors.size(), 17U);
 
     const auto number = [](const Record& record, const std::string_view name) {
         return ParseCanonicalUnsigned<std::uint32_t>(Field(record, name));
@@ -1237,19 +1237,39 @@ TEST(ProtocolConformance, DifficultyVectorsReplayImmutableNetworkHistories)
                           "153334034964488265286865528000205853646496005153126799150465807085406043"
                           "242496");
             } else if (scenario == "testnet_retarget_upper_clamp") {
-                EXPECT_TRUE(*elapsed == 4'838'400U || *elapsed == 4'838'401U);
-                EXPECT_EQ(number(record, "clamped_elapsed_seconds"), 4'838'400U);
-                EXPECT_EQ(Field(record, "scale_product"),
-                          "618242578526245253300663090464409271593972274231564872055690820430678133"
-                          "12489062400");
-                EXPECT_EQ(Field(record, "scale_quotient"),
-                          "511113242829237147239304803624676977177556443643820165389956035408960096"
-                          "82944");
-                EXPECT_EQ(Field(record, "scale_remainder"), "0");
-                EXPECT_EQ(Field(record, "represented_target"),
-                          "70fffc0000000000000000000000000000000000000000000000000000000000");
-                EXPECT_EQ(Field(record, "retarget_bits"), "2070fffc");
-                EXPECT_EQ(Field(record, "truncation_loss"), "0");
+                const bool below_upper_clamp = *elapsed == 4'838'399U;
+                EXPECT_TRUE(below_upper_clamp || *elapsed == 4'838'400U || *elapsed == 4'838'401U);
+                EXPECT_EQ(number(record, "clamped_elapsed_seconds"),
+                          below_upper_clamp ? 4'838'399U : 4'838'400U);
+                if (below_upper_clamp) {
+                    EXPECT_EQ(Field(record, "scale_product"),
+                              "61824245074793454599137628063820836542472797984245396110064947294166"
+                              "928088486641664");
+                    EXPECT_EQ(Field(record, "scale_quotient"),
+                              "51111313719240620535001345952232834443181876640414513979881735527585"
+                              "092665746");
+                    EXPECT_EQ(Field(record, "scale_remainder"), "280064");
+                    EXPECT_EQ(Field(record, "represented_target"),
+                              "70fffa0000000000000000000000000000000000000000000000000000000000");
+                    EXPECT_EQ(Field(record, "retarget_bits"), "2070fffa");
+                    EXPECT_EQ(
+                        Field(record, "truncation_loss"),
+                        "3239809599392198440459276861279477137178250441781659242311737530581394");
+                } else {
+                    EXPECT_EQ(
+                        Field(record, "scale_product"),
+                        "618242578526245253300663090464409271593972274231564872055690820430678133"
+                        "12489062400");
+                    EXPECT_EQ(
+                        Field(record, "scale_quotient"),
+                        "511113242829237147239304803624676977177556443643820165389956035408960096"
+                        "82944");
+                    EXPECT_EQ(Field(record, "scale_remainder"), "0");
+                    EXPECT_EQ(Field(record, "represented_target"),
+                              "70fffc0000000000000000000000000000000000000000000000000000000000");
+                    EXPECT_EQ(Field(record, "retarget_bits"), "2070fffc");
+                    EXPECT_EQ(Field(record, "truncation_loss"), "0");
+                }
                 EXPECT_EQ(number(record, "first_interval_time").value() + *elapsed,
                           number(record, "parent_time").value());
             } else if (*elapsed == 302'401U) {
@@ -1624,10 +1644,15 @@ TEST(ProtocolConformance, DifficultyVectorsReplayImmutableNetworkHistories)
         }
     }
 
+    const auto upper_below = vectors.find("difficulty_testnet_retarget_upper_clamp_below");
+    const auto upper_below_wrong =
+        vectors.find("difficulty_testnet_retarget_upper_clamp_below_wrong_bits");
     const auto upper_exact = vectors.find("difficulty_testnet_retarget_upper_clamp_exact");
     const auto upper_above = vectors.find("difficulty_testnet_retarget_upper_clamp_above");
     const auto upper_above_wrong =
         vectors.find("difficulty_testnet_retarget_upper_clamp_above_wrong_bits");
+    ASSERT_NE(upper_below, vectors.end());
+    ASSERT_NE(upper_below_wrong, vectors.end());
     ASSERT_NE(upper_exact, vectors.end());
     ASSERT_NE(upper_above, vectors.end());
     ASSERT_NE(upper_above_wrong, vectors.end());
@@ -1700,7 +1725,7 @@ TEST(ProtocolConformance, DifficultyVectorsReplayImmutableNetworkHistories)
     const auto upper_fork_parent_hash = upper_history_parent_hash;
     const auto upper_fork_parent_time = upper_history_parent_time;
     std::map<std::string, nova::crypto::Hash256> upper_clamp_parent_hashes;
-    for (const auto suffix : {"exact", "above"}) {
+    for (const auto suffix : {"below", "exact", "above"}) {
         const auto name = std::string{"difficulty_testnet_retarget_upper_clamp_"} + suffix;
         const auto found = vectors.find(name);
         ASSERT_NE(found, vectors.end()) << name;
@@ -1722,9 +1747,11 @@ TEST(ProtocolConformance, DifficultyVectorsReplayImmutableNetworkHistories)
         EXPECT_EQ(number(record, "candidate_delay_seconds"), 1U);
         EXPECT_EQ(number(record, "expected_elapsed_seconds"),
                   number(record, "parent_time").value() - *upper_first_time);
-        EXPECT_EQ(number(record, "clamped_elapsed_seconds"), 4'838'400U);
+        const bool below_upper_clamp = std::string_view{suffix} == "below";
+        EXPECT_EQ(number(record, "clamped_elapsed_seconds"),
+                  below_upper_clamp ? 4'838'399U : 4'838'400U);
         EXPECT_EQ(*candidate_bits, *expected_bits);
-        EXPECT_EQ(*expected_bits, 0x2070FFFCU);
+        EXPECT_EQ(*expected_bits, below_upper_clamp ? 0x2070FFFAU : 0x2070FFFCU);
 
         const auto upper_parent_time = upper_fork_parent_time + *final_parent_delta;
         EXPECT_EQ(number(record, "parent_time"), upper_parent_time);
@@ -1776,6 +1803,27 @@ TEST(ProtocolConformance, DifficultyVectorsReplayImmutableNetworkHistories)
     assert_rejection_is_atomic(testnet_chain, testnet_utxos, testnet, accepted_testnet_blocks,
                                *upper_wrong_candidate,
                                "upper-clamped bits reject the pow-limit candidate");
+
+    const auto& upper_below_wrong_record = upper_below_wrong->second;
+    EXPECT_EQ(Field(upper_below_wrong_record, "expected_result"), "unexpected_bits");
+    EXPECT_EQ(compact(upper_below_wrong_record, "expected_bits"), 0x2070FFFAU);
+    EXPECT_EQ(compact(upper_below_wrong_record, "candidate_bits"), 0x2070FFFCU);
+    const auto upper_below_wrong_parent = upper_clamp_parent_hashes.find("below");
+    ASSERT_NE(upper_below_wrong_parent, upper_clamp_parent_hashes.end());
+    const auto upper_below_wrong_height = number(upper_below_wrong_record, "candidate_height");
+    const auto upper_below_wrong_time = number(upper_below_wrong_record, "candidate_time");
+    const auto upper_below_wrong_bits = compact(upper_below_wrong_record, "candidate_bits");
+    ASSERT_TRUE(upper_below_wrong_height.has_value());
+    ASSERT_TRUE(upper_below_wrong_time.has_value());
+    ASSERT_TRUE(upper_below_wrong_bits.has_value());
+    auto upper_below_wrong_candidate =
+        MakeDifficultyBlock(upper_below_wrong_parent->second, *upper_below_wrong_height,
+                            *upper_below_wrong_time, *upper_below_wrong_bits, testnet, false);
+    ASSERT_TRUE(upper_below_wrong_candidate.has_value());
+    assert_testnet_record_parent(upper_below_wrong_record, *upper_below_wrong_candidate);
+    assert_rejection_is_atomic(testnet_chain, testnet_utxos, testnet, accepted_testnet_blocks,
+                               *upper_below_wrong_candidate,
+                               "below-clamp bits reject the exact-clamp candidate");
 
     const auto& regtest = nova::consensus::RegtestNetworkParams();
     ASSERT_TRUE(regtest.difficulty.no_retargeting);

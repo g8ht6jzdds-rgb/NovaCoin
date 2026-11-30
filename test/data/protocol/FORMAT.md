@@ -123,10 +123,11 @@ All TESTNET cases use the immutable TESTNET `NetworkParams`; their synthetic
 header ancestry is fully admitted by `ChainState` before candidate evaluation.
 The corpus binds the 2014-block prefix, its deterministic timestamps, the
 retarget parent, and each candidate time. It covers elapsed times 302399,
-302400, and 302401 seconds around the lower clamp; exact 4-timespan and
-4-timespan-plus-one elapsed times at the upper clamp; a retarget whose scaled
-target exceeds the immutable TESTNET powLimit; the 1200/1201-second
-minimum-difficulty threshold after a retarget; and wrong-bits rejections.
+302400, and 302401 seconds around the lower clamp; 4-timespan-minus-one,
+exactly 4-timespan, and 4-timespan-plus-one elapsed times at the upper clamp;
+a retarget whose scaled target exceeds the immutable TESTNET powLimit; the
+1200/1201-second minimum-difficulty threshold after a retarget; and wrong-bits
+rejections.
 The arithmetic fields expose the integer product, quotient, remainder,
 represented compact target, and `scale_quotient - represented_target` from the
 independent integer fixture generator. This difference includes powLimit-cap
@@ -157,6 +158,8 @@ evidenced. No test-only network profile is introduced.
 | `difficulty_testnet_delay_1201.ncpv` | Strictly delayed minimum-difficulty block | `accept` |
 | `difficulty_testnet_delay_1201_wrong_bits.ncpv` | Strict-delay wrong-bits rejection | `unexpected_bits` |
 | `difficulty_testnet_retarget_upper_clamp_exact.ncpv` | Exact 4-timespan upper-clamp boundary | `accept` |
+| `difficulty_testnet_retarget_upper_clamp_below.ncpv` | One second below upper clamp; expected bits `2070fffa` | `accept` |
+| `difficulty_testnet_retarget_upper_clamp_below_wrong_bits.ncpv` | Reject exact-clamp bits one second below upper clamp | `unexpected_bits` |
 | `difficulty_testnet_retarget_upper_clamp_above.ncpv` | One second above upper clamp, clamped to 4 timespan | `accept` |
 | `difficulty_testnet_retarget_upper_clamp_above_wrong_bits.ncpv` | Wrong bits one second above upper clamp | `unexpected_bits` |
 | `difficulty_testnet_retarget_upper_pow_limit_cap.ncpv` | Upper-clamped scaled target exceeds TESTNET powLimit | `accept` |
@@ -164,8 +167,8 @@ evidenced. No test-only network profile is introduced.
 | `difficulty_regtest_no_retarget.ncpv` | REGTEST inherited expected bits | `accept` |
 | `difficulty_regtest_no_retarget_wrong_bits.ncpv` | REGTEST wrong-bits rejection | `unexpected_bits` |
 
-These fifteen records are a partial calculation corpus, not a difficulty triad
-for all documented rules and not Gate 2 closure. The five upper-clamp/cap
+These seventeen records are a partial calculation corpus, not a difficulty
+triad for all documented rules and not Gate 2 closure. The seven upper-clamp/cap
 records expose the independently generated product, quotient, cap result,
 compact encoding, and wrong-bits rejection. The powLimit-cap record's exact
 quotient is 257 bits and exceeds the maximum 256-bit value; it asserts the
