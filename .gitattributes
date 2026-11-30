@@ -1,2 +1,4 @@
 test/data/protocol/*.ncpv text eol=lf
 test/data/protocol/MANIFEST.sha256 text eol=lf
+fuzz/corpus/faucet_payout_json/* -text
+fuzz/corpus/faucet_payout_json.sha256 text eol=lf
