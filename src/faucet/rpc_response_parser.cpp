@@ -19,6 +19,11 @@ namespace
            kPunctuation.find(static_cast<char>(character)) != std::string_view::npos;
 }
 
+[[nodiscard]] bool IsFieldValueCharacter(const unsigned char character) noexcept
+{
+    return character == '\t' || (character >= 0x20U && character != 0x7FU);
+}
+
 [[nodiscard]] std::optional<std::size_t> ContentLength(const std::string_view headers) noexcept
 {
     constexpr std::string_view kContentLength{"content-length"};
@@ -27,6 +32,11 @@ namespace
     const auto status_line_end = headers.find("\r\n");
     if (status_line_end == std::string_view::npos) {
         return std::nullopt;
+    }
+    for (const auto character : headers.substr(0U, status_line_end)) {
+        if (!IsFieldValueCharacter(static_cast<unsigned char>(character))) {
+            return std::nullopt;
+        }
     }
     std::size_t position = status_line_end + 2U;
     while (position < headers.size()) {
@@ -41,6 +51,11 @@ namespace
         const auto field_name = line.substr(0U, colon);
         for (const auto character : field_name) {
             if (!IsTokenCharacter(static_cast<unsigned char>(character))) {
+                return std::nullopt;
+            }
+        }
+        for (const auto character : line.substr(colon + 1U)) {
+            if (!IsFieldValueCharacter(static_cast<unsigned char>(character))) {
                 return std::nullopt;
             }
         }

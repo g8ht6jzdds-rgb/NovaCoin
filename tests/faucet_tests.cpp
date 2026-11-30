@@ -243,6 +243,41 @@ TEST(FaucetRpcResponseParser, RejectsMalformedStatusHeadersLengthAndJsonRpcBody)
     }
 }
 
+TEST(FaucetRpcResponseParser, RejectsControlBytesInStatusAndHeaderValues)
+{
+    constexpr std::string_view txid{
+        "0000000000000000000000000000000000000000000000000000000000000000"};
+    const std::string body{"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"" + std::string{txid} +
+                           "\"}"};
+    const auto length = std::to_string(body.size());
+    for (unsigned int control = 0U; control <= 0x1FU; ++control) {
+        if (control == static_cast<unsigned int>('\t')) {
+            continue;
+        }
+        auto response = std::string{"HTTP/1.1 200 OK\r\nContent-Length: "} + length +
+                        "\r\nX-Extension: value";
+        response.push_back(static_cast<char>(control));
+        response += "tail\r\n\r\n" + body;
+        EXPECT_FALSE(
+            nova::faucet::detail::ParsePayoutRpcHttpResponse(response, 4'096U).has_value())
+            << control;
+    }
+    const auto del = std::string{"HTTP/1.1 200 OK\r\nContent-Length: "} + length +
+                     "\r\nX-Extension: value\x7Ftail\r\n\r\n" + body;
+    EXPECT_FALSE(nova::faucet::detail::ParsePayoutRpcHttpResponse(del, 4'096U).has_value());
+
+    auto malformed_status = std::string{"HTTP/1.1 200 "};
+    malformed_status.push_back('\x01');
+    malformed_status += "OK\r\nContent-Length: " + length + "\r\n\r\n" + body;
+    EXPECT_FALSE(
+        nova::faucet::detail::ParsePayoutRpcHttpResponse(malformed_status, 4'096U).has_value());
+
+    const auto horizontal_tab = std::string{"HTTP/1.1 200 OK\r\nContent-Length: "} + length +
+                                "\r\nX-Extension: value\tallowed\r\n\r\n" + body;
+    EXPECT_TRUE(
+        nova::faucet::detail::ParsePayoutRpcHttpResponse(horizontal_tab, 4'096U).has_value());
+}
+
 TEST(FaucetRpcResponseParser, RejectsTransferEncodingAlongsideContentLength)
 {
     constexpr std::string_view txid{
