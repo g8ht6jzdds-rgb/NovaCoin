@@ -19,7 +19,8 @@ exit code, crashes/sanitizer findings and measured coverage when available.
 | Body request retry state | fuzz_body_request_recovery | Budget/expiry/allocation failure controls |
 | Bootstrap file reader | fuzz_bootstrap_reader | Byte cap not a time bound for arbitrary blocking streams |
 | Offline journal/identity/replay | fuzz_offline_inspection | Canonical/corruption/report/resource/state immutability |
-| RPC JSON/HTTP, encrypted wallet file, supporting-service HTTP/config parsers | NO COMPLETE TARGET MAPPING | Existing unit tests are not fuzz coverage. Inventory and add missing bounded targets before Gate 8 PASS. |
+| Faucet payout JSON grammar | fuzz_faucet_payout_json | Strict object grammar, field order, integer conversion and address-view bounds; not payout authorization or HTTP framing |
+| Remaining RPC JSON/HTTP, encrypted wallet file, and supporting-service parsers/files | NO COMPLETE TARGET MAPPING | Existing unit tests are not fuzz coverage. Quota/audit/kill-switch corruption, RPC response parsing, authenticated wallet plaintext, and complete entrypoint coverage remain open. |
 
 Use bounded smoke runs with fixed seed and input/RSS limits to validate targets;
 real coverage-based campaigns require independently reviewed duration/corpora and
