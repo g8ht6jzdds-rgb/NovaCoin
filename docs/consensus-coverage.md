@@ -84,7 +84,7 @@ outside a unit-test-only Gate 2 claim.
 | NCV0-020 | C12 merkle vectors | TRIAD-NAMED |
 | NCV0-021 | C11 coinbase-reward vectors | TRIAD-NAMED |
 | NCV0-022 | C14/C15 crypto and signature-hash vectors | PARTIAL script/crypto subcase trace |
-| NCV0-023 | C19 `ChainStateDifficulty.*`; exact-width tests `ChainStateDifficultyScaling.*` | PARTIAL: exact quotient-width boundary tested; recovery and caller-classification evidence remain open |
+| NCV0-023 | C19 `ChainStateDifficultyScaling.*`, `ChainStateDifficulty.NoRetargetingInheritsParentExpectedBits`, `SyncProgress.NoRetargetingInheritsValidatedAndPendingParentBits`, and missing/self-linked TESTNET ancestry assertions | PARTIAL: exact quotient-width, no-retarget inheritance and unavailable-context assertions are tested; full difficulty-history/recovery triads and exhaustive adapter equivalence remain incomplete |
 | NCV0-024 | C19 `NetworkParams.*`; `NetworkParams.RejectsZeroAndInconsistentDifficultyTimingParameters` | TRIAD-NAMED timing preconditions |
 | NCV0-025 | C20 MTP/future-time vectors | TRIAD-NAMED |
 | NCV0-026 | `ChainStateSecurity.RejectsFarFutureHeadersWithoutChangingTheActiveTip` | PARTIAL local-time overflow trace |
