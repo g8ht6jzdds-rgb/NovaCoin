@@ -2,8 +2,8 @@ if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     message(FATAL_ERROR "NOVA_BUILD_FUZZERS requires Clang and libFuzzer support.")
 endif()
 
-function(nova_add_fuzzer target source)
-    add_executable(${target} ${source})
+function(nova_add_fuzzer target)
+    add_executable(${target} ${ARGN})
     nova_apply_project_options(${target})
     target_compile_options(${target} PRIVATE -fsanitize=fuzzer,address,undefined)
     if(nova_clang_cl_sanitizer_link)
@@ -60,6 +60,7 @@ target_link_libraries(fuzz_generation_metadata PRIVATE nova_storage)
 add_custom_target(nova_fuzzers DEPENDS
     fuzz_wallet_import
     fuzz_rpc
+    fuzz_http_request
     fuzz_faucet_payout_json
     fuzz_journal
     fuzz_offline_inspection
@@ -81,6 +82,24 @@ target_link_libraries(fuzz_journal PRIVATE nova_storage nova_consensus)
 
 nova_add_fuzzer(fuzz_rpc rpc_fuzz.cpp)
 target_link_libraries(fuzz_rpc PRIVATE nova_rpc)
+
+nova_add_fuzzer(fuzz_http_request http_request_fuzz.cpp ../src/rpc/http_request_parser.cpp)
+target_include_directories(fuzz_http_request PRIVATE ${CMAKE_SOURCE_DIR}/src)
+find_package(Python3 3.8 COMPONENTS Interpreter REQUIRED)
+add_test(NAME nova.http_fuzz_corpus_manifest
+    COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/scripts/test_http_fuzz_corpus.py
+        ${CMAKE_SOURCE_DIR}/fuzz/corpus/http_request
+        ${CMAKE_SOURCE_DIR}/fuzz/corpus/http_request.sha256)
+set_tests_properties(nova.http_fuzz_corpus_manifest PROPERTIES
+    TIMEOUT 10 LABELS "fuzz;rpc;parser;manifest")
+file(COPY ${CMAKE_SOURCE_DIR}/fuzz/corpus/http_request DESTINATION ${PROJECT_BINARY_DIR}/fuzz-corpus)
+add_test(NAME nova.http_request_fuzz_smoke
+    COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/scripts/run_http_request_fuzz_smoke.py
+        $<TARGET_FILE:fuzz_http_request>
+        ${CMAKE_SOURCE_DIR}/fuzz/corpus/http_request
+        ${PROJECT_BINARY_DIR}/fuzz-artifacts/http-request)
+set_tests_properties(nova.http_request_fuzz_smoke PROPERTIES
+    TIMEOUT 60 LABELS "fuzz;rpc;parser;smoke")
 
 nova_add_fuzzer(fuzz_faucet_payout_json faucet_payout_json_fuzz.cpp)
 target_link_libraries(fuzz_faucet_payout_json PRIVATE nova_faucet)
