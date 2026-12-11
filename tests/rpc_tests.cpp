@@ -15,6 +15,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -907,6 +908,14 @@ TEST(RpcSocketIntegration, RejectsMalformedAndNonLoopbackServerConfigurations)
 {
     auto service = CreateService();
     ASSERT_NE(service, nullptr);
+    EXPECT_EQ(
+        nova::rpc::LoopbackHttpServer::Create(
+            {"127.0.0.1", 0U, 4U, std::numeric_limits<std::size_t>::max(), 1U, 30U}, *service),
+        nullptr);
+    EXPECT_EQ(
+        nova::rpc::LoopbackHttpServer::Create(
+            {"127.0.0.1", 0U, 4U, 1U, std::numeric_limits<std::size_t>::max(), 30U}, *service),
+        nullptr);
     EXPECT_EQ(
         nova::rpc::LoopbackHttpServer::Create({"0.0.0.0", 0U, 4U, 256U, 1'024U, 30U}, *service),
         nullptr);

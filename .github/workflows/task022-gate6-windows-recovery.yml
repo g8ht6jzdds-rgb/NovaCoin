@@ -18,12 +18,54 @@ jobs:
     timeout-minutes: 360
     env:
       VCPKG_DISABLE_METRICS: "1"
-      EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      EXPECTED_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
       - name: Checkout exact candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Select source revision and verify validation-only PR diff
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            $baseRef = 'refs/remotes/origin/gate6-base'
+            $baseRefSpec = '+refs/heads/codex/task021-engineering-candidate:' + $baseRef
+            git fetch --no-tags origin $baseRefSpec
+            if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the candidate base branch.' }
+            $actualBase = (git rev-parse $baseRef).Trim()
+            if ($actualBase -ne $env:EXPECTED_PR_BASE_SHA) {
+              throw "Candidate base moved during validation: expected $($env:EXPECTED_PR_BASE_SHA), fetched $actualBase."
+            }
+            $prRef = "refs/pull/$($env:PR_NUMBER)/head"
+            $localPrRef = 'refs/remotes/origin/gate6-validation-pr'
+            git fetch --no-tags origin "${prRef}:$localPrRef"
+            if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the validation PR head.' }
+            $actualPrHead = (git rev-parse $localPrRef).Trim()
+            if ($actualPrHead -ne $env:EXPECTED_PR_HEAD_SHA) {
+              throw "Validation PR head moved during the run: expected $($env:EXPECTED_PR_HEAD_SHA), fetched $actualPrHead."
+            }
+            $changed = @(git diff --name-only $env:EXPECTED_PR_BASE_SHA $localPrRef | Where-Object { $_ })
+            if ($changed.Count -eq 1 -and $changed[0] -eq '.github/workflows/task022-gate6-windows-recovery.yml') {
+              $sourceSha = $env:EXPECTED_PR_BASE_SHA
+              $reason = 'workflow-only validation PR; tested exact PR base candidate'
+            } else {
+              $sourceSha = $env:EXPECTED_PR_HEAD_SHA
+              $reason = 'PR includes source changes; tested exact PR head'
+            }
+          } else {
+            $sourceSha = (git rev-parse HEAD).Trim()
+            $reason = 'push event; tested exact pushed commit'
+          }
+          git checkout --detach $sourceSha
+          if ($LASTEXITCODE -ne 0) { throw "Could not check out selected source $sourceSha." }
+          $checkedOut = (git rev-parse HEAD).Trim()
+          if ($checkedOut -ne $sourceSha) { throw "Selected source mismatch: expected $sourceSha, got $checkedOut." }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "EXPECTED_SOURCE_SHA=$sourceSha"
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "SOURCE_SELECTION_REASON=$reason"
 
       - name: Verify runner capacity and bind source/tool identities
         shell: pwsh
@@ -56,6 +98,9 @@ jobs:
           @(
             "source_commit=$sourceCommit"
             "source_tree=$sourceTree"
+            "source_selection_reason=$env:SOURCE_SELECTION_REASON"
+            "validation_pr_base_sha=$env:EXPECTED_PR_BASE_SHA"
+            "validation_pr_head_sha=$env:EXPECTED_PR_HEAD_SHA"
             "runner_os=$env:ImageOS"
             "runner_image_version=$env:ImageVersion"
             "windows_caption=$((Get-CimInstance Win32_OperatingSystem).Caption)"

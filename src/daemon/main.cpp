@@ -4,6 +4,7 @@
 #include "node/bootstrap_config.hpp"
 #include "node/network_selection.hpp"
 #include "node/peer_service.hpp"
+#include "rpc/http_limits.hpp"
 #include "rpc/rpc.hpp"
 
 #include <algorithm>
@@ -453,7 +454,11 @@ int main(const int argc, char* argv[])
     }
     const auto maximum_faucet_payout = faucet_payout.value_or(0);
     nova::rpc::RpcConfig rpc_config{
-        "127.0.0.1", "novacoin", *rpc_password, {8'192U, 1'000'000U, 4'096U}, *network};
+        "127.0.0.1",
+        "novacoin",
+        *rpc_password,
+        {nova::rpc::kNodeRpcHttpHeaderBytes, nova::rpc::kNodeRpcHttpBodyBytes, 4'096U},
+        *network};
     rpc_config.restricted_principals = std::move(restricted_principals);
     rpc_config.maximum_faucet_payout = maximum_faucet_payout;
     const auto time_source = std::make_shared<nova::chain::SystemValidationTimeSource>();
@@ -475,8 +480,10 @@ int main(const int argc, char* argv[])
     }
     if (migrate_regtest_from || migrate_testnet_from)
         std::cerr << "legacy source retained; its unpersisted mempool was not migrated\n";
-    auto server = nova::rpc::LoopbackHttpServer::Create(
-        {"127.0.0.1", *rpc_port, 32U, 8'192U, 1'000'000U, 30U}, runtime->Rpc());
+    auto server = nova::rpc::LoopbackHttpServer::Create({"127.0.0.1", *rpc_port, 32U,
+                                                         nova::rpc::kNodeRpcHttpHeaderBytes,
+                                                         nova::rpc::kNodeRpcHttpBodyBytes, 30U},
+                                                        runtime->Rpc());
     if (!server) {
         std::cerr << "durable RPC initialization failed\n";
         return 1;
