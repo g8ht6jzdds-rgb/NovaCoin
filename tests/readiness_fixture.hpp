@@ -82,6 +82,7 @@ inline std::optional<primitives::Block> Block(const crypto::Hash256& parent,
 struct Fingerprint final {
     std::string blocks;
     std::string transactions;
+    std::string merkle_roots;
     std::string utxos;
     std::string tip;
     std::string chainwork;
@@ -101,6 +102,7 @@ inline std::optional<Fingerprint> Snapshot(const chain::ChainState& state,
     std::map<chain::UTXOKey, chain::Coin> expected;
     primitives::BinaryWriter blocks;
     primitives::BinaryWriter transactions;
+    primitives::BinaryWriter merkle_roots;
     const auto limits = Parameters().block_validation.block_limits.transaction_limits;
     for (const auto& index : *indexes) {
         if (!blocks.WriteHash256(index.hash)) {
@@ -110,6 +112,10 @@ inline std::optional<Fingerprint> Snapshot(const chain::ChainState& state,
             continue;
         }
         if (!index.block.has_value()) {
+            return std::nullopt;
+        }
+        // The synthetic readiness fingerprint covers every non-genesis active root.
+        if (!merkle_roots.WriteHash256(index.block->header.merkle_root)) {
             return std::nullopt;
         }
         for (const auto& transaction : index.block->transactions) {
@@ -143,19 +149,17 @@ inline std::optional<Fingerprint> Snapshot(const chain::ChainState& state,
     }
     const auto block_hash = crypto::Hash256::DoubleSha256(blocks.bytes());
     const auto tx_hash = crypto::Hash256::DoubleSha256(transactions.bytes());
+    const auto merkle_hash = crypto::Hash256::DoubleSha256(merkle_roots.bytes());
     const auto coin_hash = crypto::Hash256::DoubleSha256(coins.bytes());
     const auto tip = state.GetBlockIndex(state.active_tip());
-    if (!block_hash.has_value() || !tx_hash.has_value() || !coin_hash.has_value() ||
-        !tip.has_value()) {
+    if (!block_hash.has_value() || !tx_hash.has_value() || !merkle_hash.has_value() ||
+        !coin_hash.has_value() || !tip.has_value()) {
         return std::nullopt;
     }
-    return Fingerprint{Hex(block_hash->bytes()),
-                       Hex(tx_hash->bytes()),
-                       Hex(coin_hash->bytes()),
-                       Hex(state.active_tip().bytes()),
-                       Hex(tip->chain_work.bytes()),
-                       state.active_height(),
-                       utxos.size()};
+    return Fingerprint{Hex(block_hash->bytes()),        Hex(tx_hash->bytes()),
+                       Hex(merkle_hash->bytes()),       Hex(coin_hash->bytes()),
+                       Hex(state.active_tip().bytes()), Hex(tip->chain_work.bytes()),
+                       state.active_height(),           utxos.size()};
 }
 
 inline std::optional<Fingerprint> Reorganize(const std::uint32_t depth)
