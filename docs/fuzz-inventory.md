@@ -14,13 +14,14 @@ exit code, crashes/sanitizer findings and measured coverage when available.
 | DER/signature/public-key input | fuzz_script_signature | Cryptographic correctness and script authorization require independent vectors |
 | Compact target | fuzz_compact_target | Signed/overflow/nonminimal/PoW-limit boundaries |
 | Address/explorer request input | fuzz_address_parser | Does not automatically cover JSON-RPC or full HTTP grammar |
-| Explorer authenticated RPC HTTP framing, fixed JSON envelope, hex, and serialized snapshot | fuzz_explorer_http_response; fuzz_explorer_snapshot_json; fuzz_explorer_snapshot_response | Malformed header names, including whitespace before the colon, reject. Existing targets use the configured 32 MiB production bound; the combined target is smoke-limited to 16 KiB input and does not exercise sockets, credentials, server behavior, explorer indexing, or other service parsers |
+| Explorer authenticated RPC HTTP framing, fixed JSON envelope, hex, and serialized snapshot | fuzz_explorer_http_response; fuzz_explorer_snapshot_json; fuzz_explorer_snapshot_response | Malformed header names, including whitespace before the colon, reject. Existing targets use the configured 32 MiB production bound; snapshot-response smoke is limited to 16 KiB input and none exercises sockets, credentials, server behavior, explorer indexing, or other service parsers |
 | Peer discovery | fuzz_peer_discovery | Queue/backoff/capacity state controls |
 | Synchronization/admitted headers | fuzz_sync_admission | Transactional saturation/reconciliation |
 | Body request retry state | fuzz_body_request_recovery | Budget/expiry/allocation failure controls |
 | Bootstrap file reader | fuzz_bootstrap_reader | Byte cap not a time bound for arbitrary blocking streams |
 | Offline journal/identity/replay | fuzz_offline_inspection | Canonical/corruption/report/resource/state immutability |
-| RPC JSON/HTTP, encrypted wallet file, supporting-service HTTP/config parsers | PARTIAL TARGET MAPPING | RPC request framing and explorer response framing/envelope extraction have direct bounded targets; RPC request JSON semantics, snapshot hex/binary validation, wallet persistence/recovery and faucet HTTP/config parsers remain separately incomplete. |
+| Faucet payout JSON grammar | fuzz_faucet_payout_json | Strict object grammar, field order, integer conversion and address-view bounds; not payout authorization or HTTP framing |
+| Remaining node RPC HTTP request framing/JSON, encrypted wallet files, and supporting-service HTTP/config parsers | NO COMPLETE TARGET MAPPING | Explorer response framing and faucet payout JSON do not cover node RPC request framing/JSON, faucet HTTP responses/config files, quota/audit/kill-switch corruption, authenticated wallet plaintext, or full entrypoint parsing; existing unit tests are not fuzz coverage. |
 
 Use bounded smoke runs with fixed seed and input/RSS limits to validate targets;
 real coverage-based campaigns require independently reviewed duration/corpora and

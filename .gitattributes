@@ -6,3 +6,5 @@ fuzz/corpus/explorer_snapshot_json/* -text -diff
 fuzz/corpus/explorer_snapshot_json.sha256 text eol=lf
 fuzz/corpus/explorer_snapshot_response/* -text -diff
 fuzz/corpus/explorer_snapshot_response.sha256 text eol=lf
+fuzz/corpus/faucet_payout_json/* -text
+fuzz/corpus/faucet_payout_json.sha256 text eol=lf

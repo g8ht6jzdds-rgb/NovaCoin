@@ -56,6 +56,11 @@ add_test(NAME nova.explorer_snapshot_response_fuzz_corpus_manifest
         ${CMAKE_SOURCE_DIR}/fuzz/corpus/explorer_snapshot_response.sha256)
 set_tests_properties(nova.explorer_snapshot_response_fuzz_corpus_manifest PROPERTIES
     TIMEOUT 10 LABELS "fuzz;explorer;parser;manifest")
+add_test(NAME nova.faucet_payout_json_fuzz_corpus
+    COMMAND ${Python3_EXECUTABLE} -B
+        ${CMAKE_SOURCE_DIR}/scripts/test_faucet_payout_json_fuzz_corpus.py)
+set_tests_properties(nova.faucet_payout_json_fuzz_corpus PROPERTIES
+    TIMEOUT 5 LABELS "unit;fuzz;evidence")
 add_executable(nova_generation_crash_worker generation_crash_worker.cpp)
 add_executable(nova_utxo_replay_inspector utxo_replay_inspector.cpp)
 nova_apply_project_options(nova_utxo_replay_inspector)
@@ -196,7 +201,10 @@ set_tests_properties(nova.freeze_corpus PROPERTIES TIMEOUT 30 LABELS "unit;readi
 add_executable(nova_readiness_vectors readiness_vectors.cpp)
 nova_apply_project_options(nova_readiness_vectors)
 target_link_libraries(nova_readiness_vectors PRIVATE nova_chain)
-add_test(NAME nova.readiness_vectors COMMAND nova_readiness_vectors)
+add_test(NAME nova.readiness_vectors
+    COMMAND ${Python3_EXECUTABLE} -B
+        ${CMAKE_CURRENT_SOURCE_DIR}/readiness_vectors_output.py
+        $<TARGET_FILE:nova_readiness_vectors>)
 set_tests_properties(nova.readiness_vectors PROPERTIES TIMEOUT 60 LABELS "unit;readiness;determinism")
 
 add_executable(nova_protocol_conformance_tests protocol_conformance_tests.cpp)

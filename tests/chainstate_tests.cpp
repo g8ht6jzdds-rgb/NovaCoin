@@ -507,11 +507,46 @@ TEST(ChainStateSelection, RejectsInvalidCompetingBlocksWithoutChangingActiveStat
     const auto first = MakeCoinbaseBlock(state->active_tip(), 1U, 1'100U, kRegularBits, parameters);
     ASSERT_TRUE(first.has_value());
     Accept(*state, *first, 1'200U, kRegularBits);
-    const auto active_before = state->active_tip();
+
+    const auto main_two =
+        MakeCoinbaseBlock(BlockHash(*first), 2U, 1'200U, kRegularBits, parameters);
+    ASSERT_TRUE(main_two.has_value());
+    Accept(*state, *main_two, 1'300U, kRegularBits);
+
+    // Keep this valid equal-work side block inactive. Its invalid child would
+    // have greater work than the active branch if it were accepted.
+    std::optional<Block> side_two;
+    for (std::uint32_t time = 1'210U; time < 1'400U; ++time) {
+        auto candidate = MakeCoinbaseBlock(BlockHash(*first), 2U, time, kRegularBits, parameters);
+        ASSERT_TRUE(candidate.has_value());
+        if (BlockHash(*candidate).bytes() > BlockHash(*main_two).bytes()) {
+            side_two = std::move(candidate);
+            break;
+        }
+    }
+    ASSERT_TRUE(side_two.has_value());
+    const auto side_result = state->AcceptBlock(*side_two);
+    ASSERT_EQ(side_result.error, ChainError::kNone);
+    EXPECT_FALSE(side_result.became_active);
+    ASSERT_EQ(state->active_tip(), BlockHash(*main_two));
+    ASSERT_EQ(state->active_height(), 2U);
+    const auto side_index_before = state->GetBlockIndex(BlockHash(*side_two));
+    ASSERT_TRUE(side_index_before.has_value());
+    EXPECT_EQ(side_index_before->status, BlockStatus::kValid);
+
+    const auto active_before = state->GetActiveBlockIndexes();
+    ASSERT_TRUE(active_before.has_value());
+    const auto tip_before = state->active_tip();
+    const auto height_before = state->active_height();
     const auto size_before = utxos.size();
     const auto known_before = state->known_block_count();
+    const auto first_coin_before = utxos.GetCoin(CoinbaseOutputKey(*first, parameters));
+    const auto main_coin_before = utxos.GetCoin(CoinbaseOutputKey(*main_two, parameters));
+    ASSERT_TRUE(first_coin_before.has_value());
+    ASSERT_TRUE(main_coin_before.has_value());
+    EXPECT_FALSE(utxos.HaveCoin(CoinbaseOutputKey(*side_two, parameters)));
 
-    auto invalid = MakeCoinbaseBlock(active_before, 2U, 1'200U, kRegularBits, parameters);
+    auto invalid = MakeCoinbaseBlock(BlockHash(*side_two), 3U, 1'300U, kRegularBits, parameters);
     ASSERT_TRUE(invalid.has_value());
     invalid->transactions.front().outputs.front().value += 1LL;
     const auto root = nova::primitives::ComputeMerkleRoot(
@@ -534,9 +569,35 @@ TEST(ChainStateSelection, RejectsInvalidCompetingBlocksWithoutChangingActiveStat
     const auto result = state->AcceptBlock(*invalid);
     EXPECT_EQ(result.error, ChainError::kBlockValidationFailure);
     EXPECT_EQ(result.validation_error, nova::chain::BlockValidationError::kInvalidCoinbaseReward);
-    EXPECT_EQ(state->active_tip(), active_before);
+    EXPECT_EQ(state->active_tip(), tip_before);
+    EXPECT_EQ(state->active_height(), height_before);
     EXPECT_EQ(utxos.size(), size_before);
     EXPECT_EQ(state->known_block_count(), known_before);
+    const auto active_after = state->GetActiveBlockIndexes();
+    ASSERT_TRUE(active_after.has_value());
+    ASSERT_EQ(active_after->size(), active_before->size());
+    for (std::size_t index = 0U; index < active_before->size(); ++index) {
+        EXPECT_EQ(active_after->at(index).hash, active_before->at(index).hash);
+        EXPECT_EQ(active_after->at(index).chain_work, active_before->at(index).chain_work);
+        EXPECT_EQ(active_after->at(index).status, active_before->at(index).status);
+    }
+    const auto first_coin_after = utxos.GetCoin(CoinbaseOutputKey(*first, parameters));
+    const auto main_coin_after = utxos.GetCoin(CoinbaseOutputKey(*main_two, parameters));
+    ASSERT_TRUE(first_coin_after.has_value());
+    ASSERT_TRUE(main_coin_after.has_value());
+    EXPECT_EQ(first_coin_after->output.value, first_coin_before->output.value);
+    EXPECT_EQ(first_coin_after->output.script_pubkey, first_coin_before->output.script_pubkey);
+    EXPECT_EQ(first_coin_after->height, first_coin_before->height);
+    EXPECT_EQ(first_coin_after->is_coinbase, first_coin_before->is_coinbase);
+    EXPECT_EQ(main_coin_after->output.value, main_coin_before->output.value);
+    EXPECT_EQ(main_coin_after->output.script_pubkey, main_coin_before->output.script_pubkey);
+    EXPECT_EQ(main_coin_after->height, main_coin_before->height);
+    EXPECT_EQ(main_coin_after->is_coinbase, main_coin_before->is_coinbase);
+    EXPECT_FALSE(utxos.HaveCoin(CoinbaseOutputKey(*side_two, parameters)));
+    EXPECT_FALSE(state->GetBlockIndex(BlockHash(*invalid)).has_value());
+    const auto side_index_after = state->GetBlockIndex(BlockHash(*side_two));
+    ASSERT_TRUE(side_index_after.has_value());
+    EXPECT_EQ(side_index_after->status, side_index_before->status);
 }
 
 TEST(ChainStateAtomicity, RejectedRollbackWithDescendantPreservesPublishedState)
