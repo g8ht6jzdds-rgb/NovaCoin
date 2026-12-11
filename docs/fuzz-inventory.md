@@ -19,8 +19,9 @@ exit code, crashes/sanitizer findings and measured coverage when available.
 | Body request retry state | fuzz_body_request_recovery | Budget/expiry/allocation failure controls |
 | Bootstrap file reader | fuzz_bootstrap_reader | Byte cap not a time bound for arbitrary blocking streams |
 | Offline journal/identity/replay | fuzz_offline_inspection | Canonical/corruption/report/resource/state immutability |
-| Faucet outbound RPC HTTP/JSON-RPC response | fuzz_faucet_rpc_response | Status, Content-Length-only framing (Transfer-Encoding, folded headers and malformed field names rejected), exact txid result grammar and whole-response bound; no socket transport |
-| Remaining RPC JSON/HTTP, encrypted wallet file, supporting-service HTTP/config parsers | NO COMPLETE TARGET MAPPING | Existing unit tests are not fuzz coverage. The faucet-client response parser is separately mapped; other RPC paths, wallet imports and service parsers still need bounded targets before Gate 8 PASS. |
+| Faucet payout JSON grammar | fuzz_faucet_payout_json | Strict object grammar, field order, integer conversion and address-view bounds; not payout authorization or HTTP framing |
+| Faucet outbound RPC HTTP/JSON-RPC response | `fuzz_faucet_rpc_response` | Status, Content-Length-only framing, rejection of Transfer-Encoding/folded headers/malformed field names, exact txid grammar, and whole-response bound; no socket transport |
+| Remaining RPC request/response parsing, encrypted wallet file, and supporting-service parsers/files | NO COMPLETE TARGET MAPPING | Existing unit tests are not fuzz coverage. Faucet response parsing is separately mapped; RPC request framing, other response parsers, quota/audit/kill-switch corruption, authenticated wallet plaintext, and complete entrypoint coverage remain open. |
 
 Use bounded smoke runs with fixed seed and input/RSS limits to validate targets;
 real coverage-based campaigns require independently reviewed duration/corpora and
@@ -28,11 +29,9 @@ finding triage. Never claim coverage percentage from libFuzzer feature counts.
 `cov` is instrumented edge coverage in that build, not percentage of consensus.
 No fuzz process may start a public service, inspect live chains or use real keys.
 
-Instrumentation: with `NOVA_BUILD_FUZZERS=ON`, `nova_project_options` supplies
-`-fsanitize=fuzzer-no-link,address,undefined` to project targets that use
-`nova_apply_project_options`; each harness links the libFuzzer runtime. Verify
-the exact compile command for every parser before attributing coverage. External
-crypto/system libraries are not rebuilt or instrumented by this option. The
-reported `cov`/`ft` counts are not percentages or proof of complete semantic
-coverage; qualify instrumentation and corpus reachability before accepting a
-coverage-guided security campaign.
+Instrumentation limitation: existing `nova_add_fuzzer` applies libFuzzer coverage
+flags to each harness translation unit. The selected library configuration adds
+ASan/UBSan, but does not automatically add libFuzzer coverage instrumentation to
+every separately compiled parser library. Retained `cov`/`ft` counts therefore
+must not be called complete parser-library coverage. Qualify instrumentation and
+corpus reachability before accepting a real coverage-guided security campaign.

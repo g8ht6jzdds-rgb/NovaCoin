@@ -1,10 +1,7 @@
 #include "faucet/http.hpp"
+#include "faucet/payout_json_parser.hpp"
 
-#include <cctype>
-#include <charconv>
-#include <limits>
 #include <new>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -22,78 +19,6 @@ namespace
 [[nodiscard]] FaucetHttpResponse Error(const std::uint16_t status, const std::string_view message)
 {
     return {status, "application/json", "{\"error\":\"" + std::string{message} + "\"}"};
-}
-
-[[nodiscard]] std::optional<std::string_view> StringValue(const std::string_view input,
-                                                          std::size_t& position) noexcept
-{
-    if (position >= input.size() || input[position] != '\"') {
-        return std::nullopt;
-    }
-    const auto begin = ++position;
-    while (position < input.size() && input[position] != '\"') {
-        const auto character = static_cast<unsigned char>(input[position]);
-        if (character < 0x20U || input[position] == '\\') {
-            return std::nullopt;
-        }
-        ++position;
-    }
-    if (position == input.size()) {
-        return std::nullopt;
-    }
-    const auto value = input.substr(begin, position - begin);
-    ++position;
-    return value;
-}
-
-[[nodiscard]] std::optional<primitives::Amount> AmountValue(const std::string_view input,
-                                                            std::size_t& position) noexcept
-{
-    const auto begin = position;
-    if (position < input.size() && input[position] == '-') {
-        ++position;
-    }
-    const auto digits_begin = position;
-    while (position < input.size() && input[position] >= '0' && input[position] <= '9') {
-        ++position;
-    }
-    if (digits_begin == position || (position - digits_begin > 1U && input[digits_begin] == '0')) {
-        return std::nullopt;
-    }
-    primitives::Amount result{};
-    const auto parsed = std::from_chars(input.data() + begin, input.data() + position, result);
-    if (parsed.ec != std::errc{} || parsed.ptr != input.data() + position) {
-        return std::nullopt;
-    }
-    return result;
-}
-
-struct PayoutJson final {
-    std::string_view address;
-    primitives::Amount amount{};
-};
-
-// Deliberately small JSON grammar. Canonical field order makes the transport
-// deterministic and avoids accepting duplicate or ambiguous fields:
-// {"address":"Base58Check","amount":<integer>}.
-[[nodiscard]] std::optional<PayoutJson> ParsePayoutJson(const std::string_view input) noexcept
-{
-    constexpr std::string_view kAddress{"{\"address\":"};
-    constexpr std::string_view kAmount{",\"amount\":"};
-    if (!input.starts_with(kAddress)) {
-        return std::nullopt;
-    }
-    std::size_t position = kAddress.size();
-    const auto address = StringValue(input, position);
-    if (!address.has_value() || !input.substr(position).starts_with(kAmount)) {
-        return std::nullopt;
-    }
-    position += kAmount.size();
-    const auto amount = AmountValue(input, position);
-    if (!amount.has_value() || position + 1U != input.size() || input[position] != '}') {
-        return std::nullopt;
-    }
-    return PayoutJson{*address, *amount};
 }
 
 [[nodiscard]] std::string Hex(const crypto::Hash256& hash)
@@ -187,7 +112,7 @@ FaucetHttpResponse FaucetHttpService::Handle(const FaucetHttpRequest& request) n
             request.source_identifier.size() > config_.limits.max_source_identifier_bytes) {
             return Error(400U, "malformed_request");
         }
-        const auto payout = ParsePayoutJson(request.body);
+        const auto payout = detail::ParsePayoutJson(request.body);
         if (!payout.has_value()) {
             return Error(400U, "malformed_request");
         }

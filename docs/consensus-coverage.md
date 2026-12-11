@@ -28,9 +28,28 @@ missing dedicated coverage and blocks Gate 2. No case is skipped to obtain PASS.
 | C20 MTP/future clock | chain/chainstate.cpp; chain/validation.cpp | `ChainStateSelection.ExtendsAStraightChainByCumulativeWork` | `ChainStateSecurity.RejectsFarFutureHeadersWithoutChangingTheActiveTip` | `MainnetConsensusBoundary.CoversLowerEvenMedianAndFutureBoundaries` |
 | C21 Work/cumulative selection | consensus/pow.cpp; chain/chainstate.cpp | `PowWork.CalculatesExactWorkWithoutFloatingPoint` | `ChainStateSelection.RejectsInvalidCompetingBlocksWithoutChangingActiveState` | `ChainWork.AccumulatesExactRegtestPowLimitWork` |
 | C22 Equal-work tie and Uint512 overflow | chain/chainstate.cpp | `MainnetConsensusBoundary.EqualWorkTieDoesNotDependOnArrivalOrder` | `MainnetConsensusBoundary.ChainworkOverflowLeavesTheAccumulatorUnchanged` | `MainnetConsensusBoundary.ChainworkOverflowLeavesTheAccumulatorUnchanged` |
-| C23 Atomic rollback/deep reorg | chain/chainstate.cpp; chain/utxo.cpp | `MainnetReadiness.ReorganizationsCheckEveryActiveCoinAtDepthsOneTenAndHundred` | `ChainStateSelection.RejectsInvalidCompetingBlocksWithoutChangingActiveState` | `MainnetReadiness.ReorganizationsCheckEveryActiveCoinAtDepthsOneTenAndHundred` |
+| C23 Atomic rollback/deep reorg | chain/chainstate.cpp; chain/utxo.cpp | `MainnetReadiness.ReorganizationsCheckEveryActiveCoinAtDepthsOneTenAndHundred`; `MainnetReadiness.ReorganizationsPreserveSignedSpendStateAcrossRepeatedSwitchesAtDepthsOneTenAndHundred` | `ChainStateSelection.RejectsInvalidCompetingBlocksWithoutChangingActiveState`; `MainnetReadiness.ReorganizationsPreserveSignedSpendStateAcrossRepeatedSwitchesAtDepthsOneTenAndHundred` | `MainnetReadiness.ReorganizationsCheckEveryActiveCoinAtDepthsOneTenAndHundred`; `MainnetReadiness.ReorganizationsPreserveSignedSpendStateAcrossRepeatedSwitchesAtDepthsOneTenAndHundred` |
 | C24 Exact network/genesis commitment | consensus/network_params.cpp | `NetworkParams.CommitsExactTestnetGenesisSerializationEvidence` | `NetworkParams.RejectsAnyTestnetGenesisMutation` | `NetworkParams.RejectsAlteredEnabledNetworkParameters` |
 | C25 Immutable-v0 version policy | primitives/block.cpp; primitives/transaction.cpp; net/p2p.cpp | `VersionPolicy.SerializedVersionsDoNotSelectConsensusRules` | NONE: no alternate rule exists to activate | `VersionPolicy.HeaderVersionsDoNotSelectConsensusRules`; `VersionPolicy.TransportVersionsAboveTheMinimumDoNotSelectConsensusRules` |
+
+PR #71 adds signed-spend coverage to C23 at depths 1, 10, and 100. Its test
+builds three successively longer competing branches and measures each switch's
+actual disconnected suffix from the before/after active-index paths. It asserts
+exact disconnect depths of 1/2, 10/11, and 100/101 blocks, then reconstructs the
+active UTXO projection after each accepted block. It checks tip, height,
+cumulative work, and displaced/winning outputs; an invalid overpaying extension
+must leave that projection unchanged.
+The wallet observer test also rebuilds confirmed wallet state after every
+accepted block across those competing branches, each of which contains a
+wallet-signed spend of the synthetic anchor output. It compares wallet outpoints,
+values, scripts, heights, coinbase flags, and balance with an independent replay,
+including after a rejected overpaying candidate. These are in-memory synthetic
+fixtures; they do not establish durable wallet persistence or storage recovery.
+The invalid competing-branch case is rejected during block admission before a
+reorganization starts: its overpaying child would give an already indexed
+inactive branch more cumulative work, but the invalid candidate must not be
+indexed or change the active state. This does not substitute for the separately
+fault-injected disconnect/connect/restore tests in `ChainStateAtomicity.*`.
 
 ## Stable clause-to-triad trace
 
@@ -65,7 +84,7 @@ outside a unit-test-only Gate 2 claim.
 | NCV0-020 | C12 merkle vectors | TRIAD-NAMED |
 | NCV0-021 | C11 coinbase-reward vectors | TRIAD-NAMED |
 | NCV0-022 | C14/C15 crypto and signature-hash vectors | PARTIAL script/crypto subcase trace |
-| NCV0-023 | C19 `ChainStateDifficulty.*`; exact-width tests `ChainStateDifficultyScaling.*` | PARTIAL: exact quotient-width boundary tested; recovery and caller-classification evidence remain open |
+| NCV0-023 | C19 `ChainStateDifficultyScaling.*`, `ChainStateDifficulty.NoRetargetingInheritsParentExpectedBits`, `SyncProgress.NoRetargetingInheritsValidatedAndPendingParentBits`, and missing/self-linked TESTNET ancestry assertions | PARTIAL: exact quotient-width, no-retarget inheritance and unavailable-context assertions are tested; full difficulty-history/recovery triads and exhaustive adapter equivalence remain incomplete |
 | NCV0-024 | C19 `NetworkParams.*`; `NetworkParams.RejectsZeroAndInconsistentDifficultyTimingParameters` | TRIAD-NAMED timing preconditions |
 | NCV0-025 | C20 MTP/future-time vectors | TRIAD-NAMED |
 | NCV0-026 | `ChainStateSecurity.RejectsFarFutureHeadersWithoutChangingTheActiveTip` | PARTIAL local-time overflow trace |
@@ -89,9 +108,11 @@ Existing retarget/script/time tests elsewhere must be mapped by actual assertion
 before claiming missing coverage is closed. Reference checks verify named tests
 and implementation-file existence, not assertion adequacy or rule completeness.
 The new deep reorg fixture verifies exact selected coins/count after every block
-and invariant state on invalid extension. It is coinbase-only; existing signed
-spend/undo tests remain mandatory, and deep signed dependency graphs need more
-coverage before an exhaustive safety assertion. No consensus behavior changed.
+and invariant state on invalid extension. The wallet observer independently
+replays branch-specific signed spends at each tested depth. The fixtures remain
+bounded synthetic REGTEST evidence and do not establish durable recovery or
+exhaustive behavior for every possible dependency graph. No consensus behavior
+changed.
 
 ## Scoped P2PKH corpus evidence (not Gate 2 completion)
 

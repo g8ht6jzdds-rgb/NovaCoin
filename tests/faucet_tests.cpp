@@ -3,6 +3,7 @@
 #include "faucet/faucet.hpp"
 #include "faucet/http.hpp"
 #include "faucet/http_server.hpp"
+#include "faucet/payout_json_parser.hpp"
 #include "faucet/rpc_client.hpp"
 #include "faucet/rpc_response_parser.hpp"
 #include "wallet/address.hpp"
@@ -115,6 +116,48 @@ class FaucetServiceTest : public ::testing::Test
 
     std::filesystem::path audit_;
 };
+
+TEST(FaucetPayoutJsonParser, AcceptsCanonicalObjectAndPreservesInputViews)
+{
+    constexpr std::string_view input{"{\"address\":\"test-address\",\"amount\":17}"};
+    const auto parsed = nova::faucet::detail::ParsePayoutJson(input);
+    ASSERT_TRUE(parsed.has_value());
+    EXPECT_EQ(parsed->address, "test-address");
+    EXPECT_EQ(parsed->amount, 17);
+    EXPECT_EQ(parsed->address.data(), input.data() + std::string_view{"{\"address\":\""}.size());
+}
+
+TEST(FaucetPayoutJsonParser, RejectsNoncanonicalAndIncompleteObjects)
+{
+    constexpr std::array malformed{
+        std::string_view{"{\"amount\":1,\"address\":\"x\"}"},
+        std::string_view{"{\"address\":\"x\",\"amount\":1,\"amount\":2}"},
+        std::string_view{"{ \"address\":\"x\",\"amount\":1}"},
+        std::string_view{"{\"address\":\"x\\ny\",\"amount\":1}"},
+        std::string_view{"{\"address\":\"x\",\"amount\":01}"},
+        std::string_view{"{\"address\":\"x\",\"amount\":1.0}"},
+        std::string_view{"{\"address\":\"x\x01y\",\"amount\":1}"},
+        std::string_view{"{\"address\":\"x\",\"amount\":1}"
+                         " trailing"},
+        std::string_view{"{\"address\":\"x\",\"amount\":"},
+    };
+    for (const auto input : malformed) {
+        EXPECT_FALSE(nova::faucet::detail::ParsePayoutJson(input).has_value()) << input;
+    }
+}
+
+TEST(FaucetPayoutJsonParser, EnforcesSignedAmountConversionBoundaries)
+{
+    static_assert(std::numeric_limits<nova::primitives::Amount>::digits == 63);
+    const auto maximum = std::to_string((std::numeric_limits<nova::primitives::Amount>::max)());
+    const auto maximum_input = "{\"address\":\"x\",\"amount\":" + maximum + "}";
+    const auto parsed_maximum = nova::faucet::detail::ParsePayoutJson(maximum_input);
+    ASSERT_TRUE(parsed_maximum.has_value());
+    EXPECT_EQ(parsed_maximum->amount, (std::numeric_limits<nova::primitives::Amount>::max)());
+
+    constexpr std::string_view overflow_input{"{\"address\":\"x\",\"amount\":9223372036854775808}"};
+    EXPECT_FALSE(nova::faucet::detail::ParsePayoutJson(overflow_input).has_value());
+}
 
 TEST_F(FaucetServiceTest, PaysOnlyTestnetAddressAndWritesDurableAuditWithoutSourceIdentity)
 {

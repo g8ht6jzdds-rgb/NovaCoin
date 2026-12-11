@@ -46,6 +46,11 @@ nova_apply_project_options(nova_unit_tests)
 target_link_libraries(nova_unit_tests PRIVATE nova_version nova_legacy_node_test_support)
 
 find_package(Python3 3.8 COMPONENTS Interpreter REQUIRED)
+add_test(NAME nova.faucet_payout_json_fuzz_corpus
+    COMMAND ${Python3_EXECUTABLE} -B
+        ${CMAKE_SOURCE_DIR}/scripts/test_faucet_payout_json_fuzz_corpus.py)
+set_tests_properties(nova.faucet_payout_json_fuzz_corpus PROPERTIES
+    TIMEOUT 5 LABELS "unit;fuzz;evidence")
 add_test(NAME nova.faucet_rpc_response_fuzz_corpus
     COMMAND ${Python3_EXECUTABLE} -B
         ${CMAKE_SOURCE_DIR}/scripts/test_faucet_rpc_response_fuzz_corpus.py)
@@ -191,7 +196,10 @@ set_tests_properties(nova.freeze_corpus PROPERTIES TIMEOUT 30 LABELS "unit;readi
 add_executable(nova_readiness_vectors readiness_vectors.cpp)
 nova_apply_project_options(nova_readiness_vectors)
 target_link_libraries(nova_readiness_vectors PRIVATE nova_chain)
-add_test(NAME nova.readiness_vectors COMMAND nova_readiness_vectors)
+add_test(NAME nova.readiness_vectors
+    COMMAND ${Python3_EXECUTABLE} -B
+        ${CMAKE_CURRENT_SOURCE_DIR}/readiness_vectors_output.py
+        $<TARGET_FILE:nova_readiness_vectors>)
 set_tests_properties(nova.readiness_vectors PROPERTIES TIMEOUT 60 LABELS "unit;readiness;determinism")
 
 add_executable(nova_protocol_conformance_tests protocol_conformance_tests.cpp)

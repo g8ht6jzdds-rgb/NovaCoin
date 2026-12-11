@@ -1,6 +1,7 @@
 add_library(nova_faucet STATIC
     faucet.cpp
     http.cpp
+    payout_json_parser.cpp
     http_server.cpp
     rpc_client.cpp
     rpc_response_parser.cpp)
