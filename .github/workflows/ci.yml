@@ -143,6 +143,23 @@ jobs:
             "build/$PRESET/tests/nova_unit_tests"
             "build/$PRESET/tests/nova_generation_crash_worker"
             "build/$PRESET/tests/nova_utxo_replay_inspector"
+            "build/$PRESET/fuzz/fuzz_deserializer"
+            "build/$PRESET/fuzz/fuzz_transaction_deserializer"
+            "build/$PRESET/fuzz/fuzz_block_deserializer"
+            "build/$PRESET/fuzz/fuzz_network_message"
+            "build/$PRESET/fuzz/fuzz_script_signature"
+            "build/$PRESET/fuzz/fuzz_address_parser"
+            "build/$PRESET/fuzz/fuzz_compact_target"
+            "build/$PRESET/fuzz/fuzz_peer_discovery"
+            "build/$PRESET/fuzz/fuzz_sync_admission"
+            "build/$PRESET/fuzz/fuzz_body_request_recovery"
+            "build/$PRESET/fuzz/fuzz_bootstrap_reader"
+            "build/$PRESET/fuzz/fuzz_offline_inspection"
+            "build/$PRESET/fuzz/fuzz_generation_metadata"
+            "build/$PRESET/fuzz/fuzz_journal"
+            "build/$PRESET/fuzz/fuzz_rpc"
+            "build/$PRESET/fuzz/fuzz_wallet_import"
+            "build/$PRESET/fuzz/fuzz_faucet_payout_json"
           )
           for file in "${files[@]}"; do test -x "$file"; done
           {
@@ -156,9 +173,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build/${{ matrix.preset }}/fuzz-logs
-          for target in fuzz_deserializer fuzz_transaction_deserializer fuzz_block_deserializer fuzz_network_message fuzz_script_signature fuzz_address_parser fuzz_compact_target fuzz_peer_discovery fuzz_sync_admission fuzz_body_request_recovery fuzz_offline_inspection fuzz_generation_metadata fuzz_faucet_payout_json; do
+          mkdir -p "build/${{ matrix.preset }}/fuzz-logs" "build/${{ matrix.preset }}/fuzz-artifacts"
+          for target in \
+            fuzz_deserializer \
+            fuzz_transaction_deserializer \
+            fuzz_block_deserializer \
+            fuzz_network_message \
+            fuzz_script_signature \
+            fuzz_address_parser \
+            fuzz_compact_target \
+            fuzz_peer_discovery \
+            fuzz_sync_admission \
+            fuzz_body_request_recovery \
+            fuzz_bootstrap_reader \
+            fuzz_offline_inspection \
+            fuzz_generation_metadata \
+            fuzz_journal \
+            fuzz_rpc \
+            fuzz_wallet_import \
+            fuzz_faucet_payout_json; do
             corpus=()
+            artifact_dir="build/${{ matrix.preset }}/fuzz-artifacts/$target"
+            mkdir -p "$artifact_dir"
             if [[ "$target" == fuzz_generation_metadata ]]; then
               mkdir -p build/${{ matrix.preset }}/generation-corpus
               cp fuzz/corpus/generation_metadata/*.bin build/${{ matrix.preset }}/generation-corpus/
@@ -179,7 +215,28 @@ jobs:
               cp fuzz/corpus/faucet_payout_json/* build/${{ matrix.preset }}/faucet-payout-json-corpus/
               corpus=(build/${{ matrix.preset }}/faucet-payout-json-corpus)
             fi
-            ./build/${{ matrix.preset }}/fuzz/$target "${corpus[@]}" -runs=100 -max_len=4096 2>&1 | tee build/${{ matrix.preset }}/fuzz-logs/$target.log
+            fuzz_args=(
+              -seed=22
+              -runs=100
+              -max_total_time=20
+              -timeout=2
+              -rss_limit_mb=512
+              -malloc_limit_mb=64
+              -max_len=4096
+              -print_final_stats=1
+              "-artifact_prefix=$artifact_dir/"
+            )
+            printf 'target=%s seed=22 runs<=100 seconds<=20 timeout=2s rss=512MiB malloc=64MiB max_len=4096\n' "$target"
+            if [[ "$target" == fuzz_wallet_import ]]; then
+              wallet_fuzz_temp="$(mktemp -d "build/${{ matrix.preset }}/fuzz-artifacts/$target/wallet-import-temp.XXXXXX")"
+              NOVA_FUZZ_TEMP="$wallet_fuzz_temp" UBSAN_OPTIONS=halt_on_error=1 \
+                "./build/${{ matrix.preset }}/fuzz/$target" "${corpus[@]}" "${fuzz_args[@]}" 2>&1 \
+                | tee "build/${{ matrix.preset }}/fuzz-logs/$target.log"
+            else
+              UBSAN_OPTIONS=halt_on_error=1 \
+                "./build/${{ matrix.preset }}/fuzz/$target" "${corpus[@]}" "${fuzz_args[@]}" 2>&1 \
+                | tee "build/${{ matrix.preset }}/fuzz-logs/$target.log"
+            fi
           done
       - name: Upload sanitizer and fuzz evidence
         if: always()
@@ -193,6 +250,7 @@ jobs:
             build/${{ matrix.preset }}/regtest-artifacts
             build/${{ matrix.preset }}/Testing/Temporary
             build/${{ matrix.preset }}/fuzz-logs
+            build/${{ matrix.preset }}/fuzz-artifacts
             build/${{ matrix.preset }}/CMakeFiles/CMakeOutput.log
             build/${{ matrix.preset }}/CMakeFiles/CMakeError.log
           if-no-files-found: ignore
