@@ -20,7 +20,10 @@ exit code, crashes/sanitizer findings and measured coverage when available.
 | Bootstrap file reader | fuzz_bootstrap_reader | Byte cap not a time bound for arbitrary blocking streams |
 | Offline journal/identity/replay | fuzz_offline_inspection | Canonical/corruption/report/resource/state immutability |
 | Faucet payout JSON grammar | fuzz_faucet_payout_json | Strict object grammar, field order, integer conversion and address-view bounds; not payout authorization or HTTP framing |
-| Remaining RPC JSON/HTTP, encrypted wallet file, and supporting-service parsers/files | NO COMPLETE TARGET MAPPING | Existing unit tests are not fuzz coverage. Quota/audit/kill-switch corruption, RPC response parsing, authenticated wallet plaintext, and complete entrypoint coverage remain open. |
+| RPC JSON bodies | fuzz_rpc | Administrator mutation methods and arbitrary auth strings not fully fuzzed |
+| RPC HTTP request framing | fuzz_http_request | Direct parser target; each invocation is bounded to 1,008,192 bytes; checked-in valid, incomplete, duplicate-length, Transfer-Encoding, Transfer-Encoding-plus-Content-Length, folded-header, malformed-field-name, and control-byte field-value seeds use `fuzz/corpus/http_request.sha256`; the sanitizer CTest runs a fixed-seed 500-input smoke campaign |
+| Encrypted wallet file | fuzz_wallet_import | Persistence/recovery implications require separate storage tests; authenticated plaintext and the 64 MiB file boundary remain open |
+| Supporting-service parsers/files | NO COMPLETE TARGET MAPPING | Quota/audit/kill-switch corruption, RPC response parsing and complete entrypoint coverage remain open. |
 
 Use bounded smoke runs with fixed seed and input/RSS limits to validate targets;
 real coverage-based campaigns require independently reviewed duration/corpora and
