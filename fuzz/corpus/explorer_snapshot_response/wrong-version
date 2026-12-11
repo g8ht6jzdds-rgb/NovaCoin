@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+Content-Length: 85
+
+{"jsonrpc":"2.0","id":1,"result":{"encoding":"nova-snapshot-v1","data":"0200000000"}}
