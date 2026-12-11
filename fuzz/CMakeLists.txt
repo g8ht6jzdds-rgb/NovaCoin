@@ -6,7 +6,16 @@ function(nova_add_fuzzer target source)
     add_executable(${target} ${source})
     nova_apply_project_options(${target})
     target_compile_options(${target} PRIVATE -fsanitize=fuzzer,address,undefined)
-    target_link_options(${target} PRIVATE -fsanitize=fuzzer,address,undefined)
+    if(nova_clang_cl_sanitizer_link)
+        set(nova_fuzzer_runtime
+            "${nova_clang_sanitizer_library_dir}/clang_rt.fuzzer-x86_64.lib")
+        if(NOT EXISTS "${nova_fuzzer_runtime}")
+            message(FATAL_ERROR "Clang libFuzzer runtime is missing: ${nova_fuzzer_runtime}")
+        endif()
+        target_link_options(${target} PRIVATE "/WHOLEARCHIVE:${nova_fuzzer_runtime}")
+    else()
+        target_link_options(${target} PRIVATE -fsanitize=fuzzer,address,undefined)
+    endif()
 endfunction()
 
 nova_add_fuzzer(fuzz_deserializer deserializer_fuzz.cpp)
@@ -51,6 +60,7 @@ target_link_libraries(fuzz_generation_metadata PRIVATE nova_storage)
 add_custom_target(nova_fuzzers DEPENDS
     fuzz_wallet_import
     fuzz_rpc
+    fuzz_faucet_payout_json
     fuzz_journal
     fuzz_offline_inspection
     fuzz_generation_metadata
@@ -71,6 +81,9 @@ target_link_libraries(fuzz_journal PRIVATE nova_storage nova_consensus)
 
 nova_add_fuzzer(fuzz_rpc rpc_fuzz.cpp)
 target_link_libraries(fuzz_rpc PRIVATE nova_rpc)
+
+nova_add_fuzzer(fuzz_faucet_payout_json faucet_payout_json_fuzz.cpp)
+target_link_libraries(fuzz_faucet_payout_json PRIVATE nova_faucet)
 
 nova_add_fuzzer(fuzz_wallet_import wallet_import_fuzz.cpp)
 target_link_libraries(fuzz_wallet_import PRIVATE nova_wallet nova_consensus)

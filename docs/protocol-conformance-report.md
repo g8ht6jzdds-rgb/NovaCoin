@@ -24,7 +24,7 @@ records; the PR's exact head binds their manifest and replay assertions.
 | 12 Block hash | block/network-parameter tests | IMPLEMENTED AND TESTED |
 | 13 Merkle tree | block tests; `merkle.ncpv` | IMPLEMENTED AND TESTED |
 | 14 Proof of work | PoW tests; `target_pow.ncpv` | IMPLEMENTED AND TESTED |
-| 15 Difficulty | PoW/network-parameter tests; no public calculation corpus | IMPLEMENTED BUT INSUFFICIENTLY TESTED |
+| 15 Difficulty | PoW/network-parameter tests; 17 `difficulty_adjustment` records replayed through complete immutable TESTNET/REGTEST histories by `ProtocolConformance.DifficultyVectorsReplayImmutableNetworkHistories` | IMPLEMENTED BUT INSUFFICIENTLY TESTED |
 | 16 Timestamps | validation boundary tests | IMPLEMENTED BUT INSUFFICIENTLY TESTED |
 | 17 Monetary policy | monetary tests; `subsidy.ncpv` | IMPLEMENTED AND TESTED |
 | 18 Block validation | validation tests | IMPLEMENTED BUT INSUFFICIENTLY TESTED |
@@ -45,12 +45,18 @@ records; the PR's exact head binds their manifest and replay assertions.
 
 - MAINNET values and genesis are **UNFINALIZED**; no conformance result applies
   to MAINNET.
-- Address and difficulty-example vector families are not yet present. Scoped
+- Address vectors remain absent. Scoped
   full P2PKH authorization is now present (valid, selector rejection, key-hash
   mismatch, digest mismatch, lower/upper push boundaries), but exhaustive
-  signature/DER/key and multi-input coverage remains incomplete. TESTNET
-  minimum-difficulty recovery remains IMPLEMENTED BUT INSUFFICIENTLY TESTED;
-  this change adds no difficulty profile or vector.
+  signature/DER/key and multi-input coverage remains incomplete. Difficulty
+  examples now cover TESTNET lower-clamp neighbors, the 1200/1201-second delay
+  threshold after a complete accepted history, the upper clamp and powLimit
+  cap, and REGTEST no-retargeting. TESTNET minimum-difficulty recovery remains
+  IMPLEMENTED BUT INSUFFICIENTLY TESTED; one cap vector exercises a 257-bit
+  quotient and expects powLimit saturation. Separate helper-level unit tests
+  cover exact 256-bit quotients and rejection above that width, but other
+  scaling-failure classification remains untested. No synthetic difficulty
+  profile is used.
 - Gate 1 remains **FAIL / NOT FROZEN** pending human/external freeze review;
   Gate 2 is incomplete. Existing CTest-registration and clang-tidy limitations
   remain limitations, not passes.
@@ -72,11 +78,13 @@ positive, negative and boundary bindings and explicit missing evidence.
 The original candidate references above are historical, not this follow-up's
 tested-head identity. No existing corpus hash or production behavior changes.
 
-Retarget exceptional-case proof, recovery adapter equivalence, unconditional
-failure atomicity, every-caller sentinel safety and Synchronizer no-retarget
-alignment remain open. The latter is a known conformance gap, not waived by
-ordinary REGTEST outcomes. Gate 1 remains FAIL / NOT FROZEN, Gate 2 incomplete.
-Historical failures and unavailable checks are not converted to passes.
+Retarget exceptional-case proof, exhaustive recovery-history coverage,
+unconditional failure atomicity and every-caller sentinel safety remain open.
+The earlier Synchronizer no-retarget alignment gap is resolved for the tested
+validated/pending-parent paths; it is not waived by ordinary REGTEST outcomes
+and does not establish complete difficulty coverage. Gate 1 remains FAIL / NOT
+FROZEN, Gate 2 incomplete. Historical failures and unavailable checks are not
+converted to passes.
 
 ## Current clarification evidence bindings
 
@@ -91,8 +99,9 @@ are added; PR44 pure vectors remain separate until merged and validated.
 The checker rejects stale references, modified bound bytes and malformed records.
 It does not establish assertion adequacy, decoder allocation ordering, complete
 triads, independent review or freeze acceptance. CFD07 scaling-failure
-classification, CFD09 ancestry, CFD12 atomicity, CFD13 caller safety and CFD14
-Synchronizer alignment remain open. Gate 1 **FAIL / NOT FROZEN**, Gate 2
+classification, CFD09 exhaustive ancestry/recovery coverage, CFD12 atomicity
+and CFD13 caller safety remain open. CFD14's former no-retarget alignment gap
+is closed for tested paths only. Gate 1 **FAIL / NOT FROZEN**, Gate 2
 incomplete, MAINNET locked.
 
 ## Scoped signature triad follow-up
@@ -112,8 +121,39 @@ family labels above remain scoped historical evidence, not complete current
 Gate 2 certificates. This follow-up adds no normative rule or production change.
 
 Maximum-valid DER71/push72, complete key/DER/multi-input cases, full difficulty
-histories, recovery discrimination, scaling failure classification, ancestry
-handling, Synchronizer alignment, sentinel callers and unconditional atomicity
-remain incomplete. Gate 1 is FAIL / NOT FROZEN; Gate 2 incomplete; MAINNET locked.
+histories, recovery discrimination, scaling failure classification, exhaustive
+ancestry handling, sentinel callers and unconditional atomicity remain
+incomplete. The former Synchronizer no-retarget alignment gap is resolved for
+tested paths only. Gate 1 is FAIL / NOT FROZEN; Gate 2 incomplete; MAINNET locked.
 Actual exact-head checks, failures and unavailable-tool/platform limitations
 belong in the accompanying external evidence packet, not presumed passes here.
+
+## TASK022 difficulty-vector follow-up
+
+The seventeen additive `difficulty_adjustment` records in `test/data/protocol/`
+are bound to actual immutable TESTNET/REGTEST parameters and replayed using complete
+validated TESTNET ancestry through `ChainState::AcceptBlock`. Three TESTNET
+retarget records expose elapsed times 302399, 302400 and 302401 seconds; four
+records cover expected-bits acceptance/rejection at the 1200/1201-second delay
+threshold after an accepted retarget; seven cover the upper clamp one second
+below, exactly at, and one second above four timespans, both neighboring
+wrong-bits rejections, the powLimit cap, and its wrong-bits rejection;
+two records cover REGTEST's actual no-retargeting profile. One record rejects
+incorrect retarget bits at the exact lower-clamp boundary. The vector format
+documents integer intermediate fields and independent oracle provenance.
+
+This is scoped partial evidence only. The production source change moves the
+existing scaling helper into private ChainState scope for a BUILD_TESTING-gated
+friend test seam; its arithmetic and production behavior, parameters, genesis,
+and network behavior do not change. The upper-clamp history includes one recovery
+segment to reach a lower starting target under immutable TESTNET, but recovery
+traversal remains insufficiently evidenced. The cap vector exercises one
+257-bit quotient and expects the powLimit result. Separate unit assertions call
+the existing private `ChainState::ScaleTarget` through a BUILD_TESTING-gated
+friend seam and verify exact results for `2^256-2` and `2^256-1`, plus rejection
+of `2^256`. This closes the helper's exact 256-bit representability boundary;
+classification of other scaling failures and their production caller contexts
+remain insufficiently tested. REGTEST's
+powLimit result does not discriminate inheritance from a constant powLimit
+shortcut. Gate 1 remains FAIL / NOT FROZEN, Gate 2 remains incomplete, and
+MAINNET remains locked.

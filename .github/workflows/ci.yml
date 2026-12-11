@@ -58,6 +58,23 @@ jobs:
       - name: Verify retained multi-process regtest evidence
         shell: bash
         run: bash scripts/verify_regtest_ci_evidence.sh build/debug
+      - name: Record Debug executable hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            build/debug/src/daemon/novacoind
+            build/debug/tests/nova_unit_tests
+            build/debug/tests/nova_generation_crash_worker
+            build/debug/tests/nova_utxo_replay_inspector
+          )
+          for file in "${files[@]}"; do test -x "$file"; done
+          {
+            printf 'source_commit=%s\n' "$(git rev-parse HEAD)"
+            printf 'source_tree=%s\n' "$(git rev-parse 'HEAD^{tree}')"
+            printf 'toolchain_manifest_sha256=%s\n' "$(sha256sum build-toolchain.txt | cut -d ' ' -f 1)"
+            sha256sum "${files[@]}"
+          } | tee build/debug/executable-sha256-manifest.txt
       - name: Check formatting
         run: cmake -P scripts/check-format.cmake
       - name: Upload strict-build evidence
@@ -68,6 +85,7 @@ jobs:
           path: |
             build/debug/ci-ctest.log
             build-toolchain.txt
+            build/debug/executable-sha256-manifest.txt
             build/debug/regtest-artifacts
             build/debug/Testing/Temporary
             build/debug/CMakeFiles/CMakeOutput.log
@@ -77,7 +95,7 @@ jobs:
 
   sanitizer:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -114,12 +132,32 @@ jobs:
       - name: Verify retained multi-process regtest evidence
         shell: bash
         run: bash scripts/verify_regtest_ci_evidence.sh build/${{ matrix.preset }}
+      - name: Record sanitizer executable hashes
+        shell: bash
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          set -euo pipefail
+          files=(
+            "build/$PRESET/src/daemon/novacoind"
+            "build/$PRESET/tests/nova_unit_tests"
+            "build/$PRESET/tests/nova_generation_crash_worker"
+            "build/$PRESET/tests/nova_utxo_replay_inspector"
+          )
+          for file in "${files[@]}"; do test -x "$file"; done
+          {
+            printf 'source_commit=%s\n' "$(git rev-parse HEAD)"
+            printf 'source_tree=%s\n' "$(git rev-parse 'HEAD^{tree}')"
+            printf 'preset=%s\n' "$PRESET"
+            printf 'toolchain_manifest_sha256=%s\n' "$(sha256sum build-toolchain.txt | cut -d ' ' -f 1)"
+            sha256sum "${files[@]}"
+          } | tee "build/$PRESET/executable-sha256-manifest.txt"
       - name: Run bounded fuzz smoke tests
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build/${{ matrix.preset }}/fuzz-logs
-          for target in fuzz_deserializer fuzz_transaction_deserializer fuzz_block_deserializer fuzz_network_message fuzz_script_signature fuzz_address_parser fuzz_compact_target fuzz_peer_discovery fuzz_sync_admission fuzz_body_request_recovery fuzz_offline_inspection fuzz_generation_metadata; do
+          for target in fuzz_deserializer fuzz_transaction_deserializer fuzz_block_deserializer fuzz_network_message fuzz_script_signature fuzz_address_parser fuzz_compact_target fuzz_peer_discovery fuzz_sync_admission fuzz_body_request_recovery fuzz_offline_inspection fuzz_generation_metadata fuzz_faucet_payout_json; do
             corpus=()
             if [[ "$target" == fuzz_generation_metadata ]]; then
               mkdir -p build/${{ matrix.preset }}/generation-corpus
@@ -136,6 +174,11 @@ jobs:
               cp fuzz/corpus/offline_inspection/*.txt build/${{ matrix.preset }}/inspection-corpus/
               corpus=(build/${{ matrix.preset }}/inspection-corpus)
             fi
+            if [[ "$target" == fuzz_faucet_payout_json ]]; then
+              mkdir -p build/${{ matrix.preset }}/faucet-payout-json-corpus
+              cp fuzz/corpus/faucet_payout_json/* build/${{ matrix.preset }}/faucet-payout-json-corpus/
+              corpus=(build/${{ matrix.preset }}/faucet-payout-json-corpus)
+            fi
             ./build/${{ matrix.preset }}/fuzz/$target "${corpus[@]}" -runs=100 -max_len=4096 2>&1 | tee build/${{ matrix.preset }}/fuzz-logs/$target.log
           done
       - name: Upload sanitizer and fuzz evidence
@@ -146,6 +189,7 @@ jobs:
           path: |
             build/${{ matrix.preset }}/ci-ctest.log
             build-toolchain.txt
+            build/${{ matrix.preset }}/executable-sha256-manifest.txt
             build/${{ matrix.preset }}/regtest-artifacts
             build/${{ matrix.preset }}/Testing/Temporary
             build/${{ matrix.preset }}/fuzz-logs

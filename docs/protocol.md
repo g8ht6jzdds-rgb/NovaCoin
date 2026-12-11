@@ -205,13 +205,27 @@ retarget boundary, a non-powLimit ancestor, or a powLimit ancestor that was NOT
 delayed strictly more than twice spacing relative to its own predecessor.
 Reuse the retained ancestor's expected bits. Recovery is defined over complete
 validated ancestry. Missing ancestry is unavailable context, not an alternate
-valid target or permanent invalidity of the block. ChainState/Synchronizer
-missing-predecessor equivalence remains unverified. Current immutable-profile
+valid target or permanent invalidity of the block. Current immutable-profile
 vectors do not discriminate every recovery path; no new profile is introduced.
 
-The no-retarget inheritance rule remains normative. Synchronizer's powLimit
-shortcut is a known conformance gap requiring a separate alignment proposal;
-coincidence on frozen REGTEST history is not a general equivalence proof.
+Implementation evidence note (non-normative): on the current candidate,
+`ChainState::ExpectedBits` and `Synchronizer::ExpectedBits` both inherit the
+parent's bits when no retargeting applies. `SyncProgress.NoRetargetingInheritsValidatedAndPendingParentBits`
+accepts inherited bits for harder in-memory anchors and rejects a mismatched
+target; these anchors do not change immutable network parameters or genesis.
+For missing TESTNET ancestry, both adapters return unavailable context rather
+than substituting a target. `ChainState::AcceptBlock` reports invalid context;
+`Synchronizer::AcceptHeaders` reports chain-state unavailable. The named
+`ChainStateDifficulty.MissingTestnetRecoveryAncestryIsUnavailableContext`,
+`ChainStateDifficulty.SelfLinkedTestnetDifficultyAncestryIsUnavailableContext`,
+`SyncProgress.MissingTestnetRecoveryContextRollsBackPendingBatch`, and
+`SyncProgress.SelfLinkedTestnetDifficultyAncestryIsUnavailableContext` tests
+cover those cases and rejection-state behavior. This evidence corrects prior
+claims that the no-retarget paths were misaligned or that the tested missing-
+ancestry paths differed. It does not establish exhaustive adapter equivalence
+or complete difficulty coverage: immutable-profile vectors still do not
+discriminate every recovery path, and full difficulty histories remain
+insufficiently tested.
 
 ## 16. Timestamp rules
 
@@ -365,14 +379,26 @@ canonical. `MANIFEST.sha256` binds all `.ncpv` files. Unknown kinds or malformed
 grammar MUST fail closed. Existing corpus covers hashing, transaction
 serialization, SIGHASH_ALL, Merkle, compact target, subsidy, block
 serialization, TESTNET genesis, and scoped P2PKH signature authorization.
-Address and difficulty-example vectors and exhaustive signature coverage remain
-explicitly insufficient, not inferred.
+Address vectors and exhaustive signature coverage remain explicitly
+insufficient, not inferred. Fifteen test-only integer difficulty examples are
+present for immutable TESTNET/REGTEST profiles. Their coverage is partial: the
+TESTNET records bind lower-clamp-adjacent retargets and the two-spacing
+minimum-difficulty threshold after a complete validated synthetic history,
+upper-clamp elapsed times of exactly four timespans and one second above, and a
+powLimit cap; REGTEST records bind its no-retargeting outcome. The upper-clamp
+history includes one minimum-difficulty recovery segment needed to reach a
+lower starting target under immutable TESTNET, but it does not establish
+recovery triads or distinguish every recovery path. One powLimit-cap record
+has a 257-bit quotient and expects the specified powLimit result; the exact
+256-bit representability boundary and other scaling-failure classifications
+remain insufficiently evidenced, and the corpus does not close Gate 2.
 
 ## 30. Implementation conformance
 
 `nova.protocol_conformance` verifies manifest/grammar and C++ hashing, txid,
 signature digest, scoped signature authorization with unchanged controlled UTXOs,
-Merkle, compact target, subsidy, TESTNET block, and genesis vectors.
+full-history TESTNET/REGTEST difficulty examples through the existing chain-state
+API, Merkle, compact target, subsidy, TESTNET block, and genesis vectors.
 `docs/protocol-conformance-report.md` classifies every feature as
 `IMPLEMENTED AND TESTED`, `IMPLEMENTED BUT INSUFFICIENTLY TESTED`, `SPECIFIED
 BUT NOT IMPLEMENTED`, `IMPLEMENTED BUT NOT SPECIFIED`, or `INCONSISTENT`.

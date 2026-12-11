@@ -15,6 +15,22 @@
 #include <crtdbg.h>
 #endif
 
+#if defined(NOVA_CHAINSTATE_SCALE_TARGET_TEST_ACCESS)
+namespace nova::chain
+{
+class ChainStateScaleTargetTestAccess final
+{
+  public:
+    [[nodiscard]] static std::optional<consensus::Target256>
+    ScaleTarget(const consensus::Target256& target, const std::uint32_t multiplier,
+                const std::uint32_t divisor) noexcept
+    {
+        return ChainState::ScaleTarget(target, multiplier, divisor);
+    }
+};
+} // namespace nova::chain
+#endif
+
 namespace
 {
 
@@ -326,6 +342,43 @@ TEST(ChainStateDifficulty, RetargetContextRequiresPositiveQuarterTimespan)
     }
 }
 
+#if defined(NOVA_CHAINSTATE_SCALE_TARGET_TEST_ACCESS)
+TEST(ChainStateDifficultyScaling, AcceptsExactMaximumMinusOneQuotient)
+{
+    nova::consensus::Target256::Bytes input{};
+    input.fill(0xFFU);
+    input.back() = 0xFEU;
+    const nova::consensus::Target256 expected{input};
+
+    const auto actual = nova::chain::ChainStateScaleTargetTestAccess::ScaleTarget(expected, 1U, 1U);
+
+    ASSERT_TRUE(actual.has_value());
+    EXPECT_EQ(*actual, expected);
+}
+
+TEST(ChainStateDifficultyScaling, AcceptsExactMaximumQuotient)
+{
+    nova::consensus::Target256::Bytes input{};
+    input.fill(0xFFU);
+    const nova::consensus::Target256 expected{input};
+
+    const auto actual = nova::chain::ChainStateScaleTargetTestAccess::ScaleTarget(expected, 1U, 1U);
+
+    ASSERT_TRUE(actual.has_value());
+    EXPECT_EQ(*actual, expected);
+}
+
+TEST(ChainStateDifficultyScaling, RejectsExactMaximumPlusOneQuotient)
+{
+    nova::consensus::Target256::Bytes input{};
+    input.front() = 0x80U;
+    const nova::consensus::Target256 half_range{input};
+
+    EXPECT_FALSE(
+        nova::chain::ChainStateScaleTargetTestAccess::ScaleTarget(half_range, 2U, 1U).has_value());
+}
+#endif
+
 TEST(ChainWork, AccumulatesExactRegtestPowLimitWork)
 {
     const auto work =
@@ -454,11 +507,46 @@ TEST(ChainStateSelection, RejectsInvalidCompetingBlocksWithoutChangingActiveStat
     const auto first = MakeCoinbaseBlock(state->active_tip(), 1U, 1'100U, kRegularBits, parameters);
     ASSERT_TRUE(first.has_value());
     Accept(*state, *first, 1'200U, kRegularBits);
-    const auto active_before = state->active_tip();
+
+    const auto main_two =
+        MakeCoinbaseBlock(BlockHash(*first), 2U, 1'200U, kRegularBits, parameters);
+    ASSERT_TRUE(main_two.has_value());
+    Accept(*state, *main_two, 1'300U, kRegularBits);
+
+    // Keep this valid equal-work side block inactive. Its invalid child would
+    // have greater work than the active branch if it were accepted.
+    std::optional<Block> side_two;
+    for (std::uint32_t time = 1'210U; time < 1'400U; ++time) {
+        auto candidate = MakeCoinbaseBlock(BlockHash(*first), 2U, time, kRegularBits, parameters);
+        ASSERT_TRUE(candidate.has_value());
+        if (BlockHash(*candidate).bytes() > BlockHash(*main_two).bytes()) {
+            side_two = std::move(candidate);
+            break;
+        }
+    }
+    ASSERT_TRUE(side_two.has_value());
+    const auto side_result = state->AcceptBlock(*side_two);
+    ASSERT_EQ(side_result.error, ChainError::kNone);
+    EXPECT_FALSE(side_result.became_active);
+    ASSERT_EQ(state->active_tip(), BlockHash(*main_two));
+    ASSERT_EQ(state->active_height(), 2U);
+    const auto side_index_before = state->GetBlockIndex(BlockHash(*side_two));
+    ASSERT_TRUE(side_index_before.has_value());
+    EXPECT_EQ(side_index_before->status, BlockStatus::kValid);
+
+    const auto active_before = state->GetActiveBlockIndexes();
+    ASSERT_TRUE(active_before.has_value());
+    const auto tip_before = state->active_tip();
+    const auto height_before = state->active_height();
     const auto size_before = utxos.size();
     const auto known_before = state->known_block_count();
+    const auto first_coin_before = utxos.GetCoin(CoinbaseOutputKey(*first, parameters));
+    const auto main_coin_before = utxos.GetCoin(CoinbaseOutputKey(*main_two, parameters));
+    ASSERT_TRUE(first_coin_before.has_value());
+    ASSERT_TRUE(main_coin_before.has_value());
+    EXPECT_FALSE(utxos.HaveCoin(CoinbaseOutputKey(*side_two, parameters)));
 
-    auto invalid = MakeCoinbaseBlock(active_before, 2U, 1'200U, kRegularBits, parameters);
+    auto invalid = MakeCoinbaseBlock(BlockHash(*side_two), 3U, 1'300U, kRegularBits, parameters);
     ASSERT_TRUE(invalid.has_value());
     invalid->transactions.front().outputs.front().value += 1LL;
     const auto root = nova::primitives::ComputeMerkleRoot(
@@ -481,9 +569,35 @@ TEST(ChainStateSelection, RejectsInvalidCompetingBlocksWithoutChangingActiveStat
     const auto result = state->AcceptBlock(*invalid);
     EXPECT_EQ(result.error, ChainError::kBlockValidationFailure);
     EXPECT_EQ(result.validation_error, nova::chain::BlockValidationError::kInvalidCoinbaseReward);
-    EXPECT_EQ(state->active_tip(), active_before);
+    EXPECT_EQ(state->active_tip(), tip_before);
+    EXPECT_EQ(state->active_height(), height_before);
     EXPECT_EQ(utxos.size(), size_before);
     EXPECT_EQ(state->known_block_count(), known_before);
+    const auto active_after = state->GetActiveBlockIndexes();
+    ASSERT_TRUE(active_after.has_value());
+    ASSERT_EQ(active_after->size(), active_before->size());
+    for (std::size_t index = 0U; index < active_before->size(); ++index) {
+        EXPECT_EQ(active_after->at(index).hash, active_before->at(index).hash);
+        EXPECT_EQ(active_after->at(index).chain_work, active_before->at(index).chain_work);
+        EXPECT_EQ(active_after->at(index).status, active_before->at(index).status);
+    }
+    const auto first_coin_after = utxos.GetCoin(CoinbaseOutputKey(*first, parameters));
+    const auto main_coin_after = utxos.GetCoin(CoinbaseOutputKey(*main_two, parameters));
+    ASSERT_TRUE(first_coin_after.has_value());
+    ASSERT_TRUE(main_coin_after.has_value());
+    EXPECT_EQ(first_coin_after->output.value, first_coin_before->output.value);
+    EXPECT_EQ(first_coin_after->output.script_pubkey, first_coin_before->output.script_pubkey);
+    EXPECT_EQ(first_coin_after->height, first_coin_before->height);
+    EXPECT_EQ(first_coin_after->is_coinbase, first_coin_before->is_coinbase);
+    EXPECT_EQ(main_coin_after->output.value, main_coin_before->output.value);
+    EXPECT_EQ(main_coin_after->output.script_pubkey, main_coin_before->output.script_pubkey);
+    EXPECT_EQ(main_coin_after->height, main_coin_before->height);
+    EXPECT_EQ(main_coin_after->is_coinbase, main_coin_before->is_coinbase);
+    EXPECT_FALSE(utxos.HaveCoin(CoinbaseOutputKey(*side_two, parameters)));
+    EXPECT_FALSE(state->GetBlockIndex(BlockHash(*invalid)).has_value());
+    const auto side_index_after = state->GetBlockIndex(BlockHash(*side_two));
+    ASSERT_TRUE(side_index_after.has_value());
+    EXPECT_EQ(side_index_after->status, side_index_before->status);
 }
 
 TEST(ChainStateAtomicity, RejectedRollbackWithDescendantPreservesPublishedState)
@@ -586,7 +700,7 @@ TEST(ChainStateAtomicity, StagingFailuresPreserveStateAndAreConsumedOnce)
     }
 }
 
-TEST(ChainStateAtomicity, SparseReorgPreservesUnchangedAndDisconnectedIndexStatuses)
+void VerifySparseReorgFaults(const std::uint32_t depth)
 {
     UTXOSet utxos;
     auto state = CreateState(utxos);
@@ -596,6 +710,19 @@ TEST(ChainStateAtomicity, SparseReorgPreservesUnchangedAndDisconnectedIndexStatu
     const auto verify = [&]() {
         const auto active = state->GetActiveBlockIndexes();
         ASSERT_TRUE(active.has_value());
+
+        ASSERT_FALSE(active->empty());
+        EXPECT_EQ(active->back().hash, state->active_tip());
+        EXPECT_EQ(active->back().height, state->active_height());
+        // The fixture has an empty anchor and one unspent coinbase per active block.
+        EXPECT_EQ(utxos.size(), active->size() - 1U);
+        auto work = ChainWork::FromPerBlockWork(active->front().per_block_work);
+        EXPECT_EQ(active->front().chain_work, work);
+        for (std::size_t i = 1U; i < active->size(); ++i) {
+            const auto& block = (*active)[i];
+            ASSERT_TRUE(work.Add(block.per_block_work));
+            EXPECT_EQ(block.chain_work, work);
+        }
         for (const auto& hash : known) {
             const auto index = state->GetBlockIndex(hash);
             ASSERT_TRUE(index.has_value());
@@ -622,22 +749,43 @@ TEST(ChainStateAtomicity, SparseReorgPreservesUnchangedAndDisconnectedIndexStatu
     ASSERT_EQ(state->AcceptBlock(*shared).error, ChainError::kNone);
     known.push_back(BlockHash(*shared));
     auto parent = known.back();
-    for (const auto height : {2U, 3U}) {
-        const auto block =
-            MakeCoinbaseBlock(parent, height, 1000U + height * 100U, kRegularBits, parameters);
+    for (std::uint32_t height = 2U; height <= depth + 1U; ++height) {
+        auto block =
+            MakeCoinbaseBlock(parent, height, 1000U + height * 60U, kRegularBits, parameters);
         ASSERT_TRUE(block.has_value());
+        if (height == depth + 1U) {
+            for (std::uint32_t time = 1001U + height * 60U;
+                 BlockHash(*block).bytes().front() > 127U && time < 1040U + height * 60U; ++time) {
+                block = MakeCoinbaseBlock(parent, height, time, kRegularBits, parameters);
+                ASSERT_TRUE(block.has_value());
+            }
+            ASSERT_LE(BlockHash(*block).bytes().front(), 127U);
+        }
         ASSERT_EQ(state->AcceptBlock(*block).error, ChainError::kNone);
         parent = BlockHash(*block);
         known.push_back(parent);
         verify();
     }
+    const auto original_tip = parent;
     parent = BlockHash(*shared);
-    for (const auto height : {2U, 3U, 4U}) {
-        const auto side =
-            MakeCoinbaseBlock(parent, height, 1010U + height * 100U, kRegularBits, parameters);
+    for (std::uint32_t height = 2U; height <= depth + 2U; ++height) {
+        auto side =
+            MakeCoinbaseBlock(parent, height, 1010U + height * 60U, kRegularBits, parameters);
         ASSERT_TRUE(side.has_value());
-        if (height == 4U) {
+        if (height == depth + 1U) {
+            // Keep the original suffix active until the greater-work block arrives.
+            for (std::uint32_t time = 1011U + height * 60U;
+                 BlockHash(*side).bytes() <= original_tip.bytes() && time < 1060U + height * 60U;
+                 ++time) {
+                side = MakeCoinbaseBlock(parent, height, time, kRegularBits, parameters);
+                ASSERT_TRUE(side.has_value());
+            }
+            ASSERT_GT(BlockHash(*side).bytes(), original_tip.bytes());
+        }
+        if (height == depth + 2U) {
             const auto before_tip = state->active_tip();
+            ASSERT_EQ(before_tip, original_tip);
+            ASSERT_EQ(state->active_height(), depth + 1U);
             const auto before_count = state->known_block_count();
             std::vector<BlockStatus> statuses;
             for (const auto& hash : known) {
@@ -645,17 +793,33 @@ TEST(ChainStateAtomicity, SparseReorgPreservesUnchangedAndDisconnectedIndexStatu
                 ASSERT_TRUE(index.has_value());
                 statuses.push_back(index->status);
             }
-            state->SetFailurePointForTesting(ChainState::FailurePoint::kAfterTransition);
-            EXPECT_EQ(state->AcceptBlock(*side).error, ChainError::kAllocationFailure);
-            EXPECT_EQ(state->active_tip(), before_tip);
-            EXPECT_EQ(state->known_block_count(), before_count);
-            EXPECT_FALSE(state->GetBlockIndex(BlockHash(*side)).has_value());
-            for (std::size_t i = 0U; i < known.size(); ++i) {
-                const auto index = state->GetBlockIndex(known[i]);
-                ASSERT_TRUE(index.has_value());
-                EXPECT_EQ(index->status, statuses[i]);
+            using Point = ChainState::FailurePoint;
+            std::vector<std::pair<Point, std::uint32_t>> faults;
+            for (std::uint32_t ordinal = 1U; ordinal <= depth; ++ordinal) {
+                faults.emplace_back(Point::kAfterDisconnect, ordinal);
+                faults.emplace_back(Point::kAfterConnect, ordinal);
+                faults.emplace_back(Point::kDuringCandidateRestore, ordinal);
             }
-            verify();
+            faults.emplace_back(Point::kAfterCandidateConnect, 1U);
+            faults.emplace_back(Point::kAfterTransition, 1U);
+            for (const auto& [point, ordinal] : faults) {
+                SCOPED_TRACE(static_cast<unsigned>(point));
+                SCOPED_TRACE(ordinal);
+                state->SetFailurePointForTesting(point, ordinal);
+                const auto expected = point == Point::kDuringCandidateRestore
+                                          ? ChainError::kRollbackFailure
+                                          : ChainError::kAllocationFailure;
+                EXPECT_EQ(state->AcceptBlock(*side).error, expected);
+                EXPECT_EQ(state->active_tip(), before_tip);
+                EXPECT_EQ(state->known_block_count(), before_count);
+                EXPECT_FALSE(state->GetBlockIndex(BlockHash(*side)).has_value());
+                for (std::size_t i = 0U; i < known.size(); ++i) {
+                    const auto index = state->GetBlockIndex(known[i]);
+                    ASSERT_TRUE(index.has_value());
+                    EXPECT_EQ(index->status, statuses[i]);
+                }
+                verify();
+            }
         }
         ASSERT_EQ(state->AcceptBlock(*side).error, ChainError::kNone);
         parent = BlockHash(*side);
@@ -663,9 +827,17 @@ TEST(ChainStateAtomicity, SparseReorgPreservesUnchangedAndDisconnectedIndexStatu
         verify();
     }
     EXPECT_EQ(state->active_tip(), parent);
-    EXPECT_EQ(state->active_height(), 4U);
-    EXPECT_EQ(utxos.size(), 4U);
+    EXPECT_EQ(state->active_height(), depth + 2U);
+    EXPECT_EQ(utxos.size(), depth + 2U);
     EXPECT_TRUE(utxos.HaveCoin(CoinbaseOutputKey(*shared, parameters)));
+}
+
+TEST(ChainStateAtomicity, SparseReorgPreservesUnchangedAndDisconnectedIndexStatuses)
+{
+    for (const auto depth : {1U, 2U, 10U, 100U}) {
+        SCOPED_TRACE(depth);
+        ASSERT_NO_FATAL_FAILURE(VerifySparseReorgFaults(depth));
+    }
 }
 
 TEST(ChainStateSecurity, RejectsFarFutureHeadersWithoutChangingTheActiveTip)

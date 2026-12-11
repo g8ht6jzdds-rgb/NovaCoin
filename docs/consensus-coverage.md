@@ -24,13 +24,32 @@ missing dedicated coverage and blocks Gate 2. No case is skipped to obtain PASS.
 | C16 Locktime/sequence | chain/validation.cpp | `MainnetConsensusBoundary.LocktimeHeightAndTimeEqualityAndSequenceOverride` | `BlockValidation.RejectsTimestampCoinbaseHeightAndNonfinalTransactions` | `MainnetConsensusBoundary.LocktimeHeightAndTimeEqualityAndSequenceOverride` |
 | C17 Compact target canonicality/limit | consensus/pow.cpp | `PowCompactTarget.DecodesAndEncodesCanonicalTargets` | `PowCompactTarget.RejectsMalformedAndNonCanonicalEncodings` | `PowCompactTarget.HandlesBoundaryMantissasWithoutOutOfRangeAccess` |
 | C18 Inclusive little-endian PoW | consensus/pow.cpp | `PowValidation.UsesAnInclusiveLittleEndianHashComparison` | `BlockValidation.RejectsProofOfWorkFailures` | `PowValidation.UsesAnInclusiveLittleEndianHashComparison` |
-| C19 Retarget/clamps/min-difficulty/rounding | chain/chainstate.cpp | `SyncProgress.RetargetWalkSpansValidatedAndPendingMetadata` | `MainnetConsensusBoundary.RetargetLowerClampAndPowLimitUseValidatedAncestors` | `ChainStateDifficulty.NoRetargetingInheritsParentExpectedBits` |
+| C19 Retarget/clamps/min-difficulty/rounding | chain/chainstate.cpp | `SyncProgress.RetargetWalkSpansValidatedAndPendingMetadata` | `MainnetConsensusBoundary.RetargetLowerClampAndPowLimitUseValidatedAncestors` | `ChainStateDifficulty.NoRetargetingInheritsParentExpectedBits`; `ChainStateDifficultyScaling.AcceptsExactMaximumMinusOneQuotient`; `ChainStateDifficultyScaling.AcceptsExactMaximumQuotient`; `ChainStateDifficultyScaling.RejectsExactMaximumPlusOneQuotient` |
 | C20 MTP/future clock | chain/chainstate.cpp; chain/validation.cpp | `ChainStateSelection.ExtendsAStraightChainByCumulativeWork` | `ChainStateSecurity.RejectsFarFutureHeadersWithoutChangingTheActiveTip` | `MainnetConsensusBoundary.CoversLowerEvenMedianAndFutureBoundaries` |
 | C21 Work/cumulative selection | consensus/pow.cpp; chain/chainstate.cpp | `PowWork.CalculatesExactWorkWithoutFloatingPoint` | `ChainStateSelection.RejectsInvalidCompetingBlocksWithoutChangingActiveState` | `ChainWork.AccumulatesExactRegtestPowLimitWork` |
 | C22 Equal-work tie and Uint512 overflow | chain/chainstate.cpp | `MainnetConsensusBoundary.EqualWorkTieDoesNotDependOnArrivalOrder` | `MainnetConsensusBoundary.ChainworkOverflowLeavesTheAccumulatorUnchanged` | `MainnetConsensusBoundary.ChainworkOverflowLeavesTheAccumulatorUnchanged` |
-| C23 Atomic rollback/deep reorg | chain/chainstate.cpp; chain/utxo.cpp | `MainnetReadiness.ReorganizationsCheckEveryActiveCoinAtDepthsOneTenAndHundred` | `ChainStateSelection.RejectsInvalidCompetingBlocksWithoutChangingActiveState` | `MainnetReadiness.ReorganizationsCheckEveryActiveCoinAtDepthsOneTenAndHundred` |
+| C23 Atomic rollback/deep reorg | chain/chainstate.cpp; chain/utxo.cpp | `MainnetReadiness.ReorganizationsCheckEveryActiveCoinAtDepthsOneTenAndHundred`; `MainnetReadiness.ReorganizationsPreserveSignedSpendStateAcrossRepeatedSwitchesAtDepthsOneTenAndHundred` | `ChainStateSelection.RejectsInvalidCompetingBlocksWithoutChangingActiveState`; `MainnetReadiness.ReorganizationsPreserveSignedSpendStateAcrossRepeatedSwitchesAtDepthsOneTenAndHundred` | `MainnetReadiness.ReorganizationsCheckEveryActiveCoinAtDepthsOneTenAndHundred`; `MainnetReadiness.ReorganizationsPreserveSignedSpendStateAcrossRepeatedSwitchesAtDepthsOneTenAndHundred` |
 | C24 Exact network/genesis commitment | consensus/network_params.cpp | `NetworkParams.CommitsExactTestnetGenesisSerializationEvidence` | `NetworkParams.RejectsAnyTestnetGenesisMutation` | `NetworkParams.RejectsAlteredEnabledNetworkParameters` |
 | C25 Immutable-v0 version policy | primitives/block.cpp; primitives/transaction.cpp; net/p2p.cpp | `VersionPolicy.SerializedVersionsDoNotSelectConsensusRules` | NONE: no alternate rule exists to activate | `VersionPolicy.HeaderVersionsDoNotSelectConsensusRules`; `VersionPolicy.TransportVersionsAboveTheMinimumDoNotSelectConsensusRules` |
+
+PR #71 adds signed-spend coverage to C23 at depths 1, 10, and 100. Its test
+builds three successively longer competing branches and measures each switch's
+actual disconnected suffix from the before/after active-index paths. It asserts
+exact disconnect depths of 1/2, 10/11, and 100/101 blocks, then reconstructs the
+active UTXO projection after each accepted block. It checks tip, height,
+cumulative work, and displaced/winning outputs; an invalid overpaying extension
+must leave that projection unchanged.
+The wallet observer test also rebuilds confirmed wallet state after every
+accepted block across those competing branches, each of which contains a
+wallet-signed spend of the synthetic anchor output. It compares wallet outpoints,
+values, scripts, heights, coinbase flags, and balance with an independent replay,
+including after a rejected overpaying candidate. These are in-memory synthetic
+fixtures; they do not establish durable wallet persistence or storage recovery.
+The invalid competing-branch case is rejected during block admission before a
+reorganization starts: its overpaying child would give an already indexed
+inactive branch more cumulative work, but the invalid candidate must not be
+indexed or change the active state. This does not substitute for the separately
+fault-injected disconnect/connect/restore tests in `ChainStateAtomicity.*`.
 
 ## Stable clause-to-triad trace
 
@@ -65,7 +84,7 @@ outside a unit-test-only Gate 2 claim.
 | NCV0-020 | C12 merkle vectors | TRIAD-NAMED |
 | NCV0-021 | C11 coinbase-reward vectors | TRIAD-NAMED |
 | NCV0-022 | C14/C15 crypto and signature-hash vectors | PARTIAL script/crypto subcase trace |
-| NCV0-023 | C19 `ChainStateDifficulty.*` | PARTIAL adapter-isolation evidence |
+| NCV0-023 | C19 `ChainStateDifficultyScaling.*`, `ChainStateDifficulty.NoRetargetingInheritsParentExpectedBits`, `SyncProgress.NoRetargetingInheritsValidatedAndPendingParentBits`, and missing/self-linked TESTNET ancestry assertions | PARTIAL: exact quotient-width, no-retarget inheritance and unavailable-context assertions are tested; full difficulty-history/recovery triads and exhaustive adapter equivalence remain incomplete |
 | NCV0-024 | C19 `NetworkParams.*`; `NetworkParams.RejectsZeroAndInconsistentDifficultyTimingParameters` | TRIAD-NAMED timing preconditions |
 | NCV0-025 | C20 MTP/future-time vectors | TRIAD-NAMED |
 | NCV0-026 | `ChainStateSecurity.RejectsFarFutureHeadersWithoutChangingTheActiveTip` | PARTIAL local-time overflow trace |
@@ -89,9 +108,11 @@ Existing retarget/script/time tests elsewhere must be mapped by actual assertion
 before claiming missing coverage is closed. Reference checks verify named tests
 and implementation-file existence, not assertion adequacy or rule completeness.
 The new deep reorg fixture verifies exact selected coins/count after every block
-and invariant state on invalid extension. It is coinbase-only; existing signed
-spend/undo tests remain mandatory, and deep signed dependency graphs need more
-coverage before an exhaustive safety assertion. No consensus behavior changed.
+and invariant state on invalid extension. The wallet observer independently
+replays branch-specific signed spends at each tested depth. The fixtures remain
+bounded synthetic REGTEST evidence and do not establish durable recovery or
+exhaustive behavior for every possible dependency graph. No consensus behavior
+changed.
 
 ## Scoped P2PKH corpus evidence (not Gate 2 completion)
 
@@ -190,3 +211,44 @@ ancestry/header fixtures before full adapter replay. Scaling-failure, ancestry,
 Synchronizer inheritance and atomicity contradictions remain open. No copied
 arithmetic helper or unreviewed profile substitutes for that evidence. Gate 1
 remains FAIL / NOT FROZEN; Gate 2 remains incomplete; MAINNET remains locked.
+
+## TASK022 approved difficulty examples (partial Gate 2 evidence)
+
+These assertions bind protocol §15 / C19 / NCV0-023 only for the explicitly
+listed cases. The vector arithmetic does not close NCV0-024's parameter
+precondition assertions or every C19 rule.
+
+The test-only `difficulty_adjustment` corpus adds seventeen NCPV1 records replayed by
+`ProtocolConformance.DifficultyVectorsReplayImmutableNetworkHistories` through
+the existing TESTNET/REGTEST `NetworkChainInitializer` and
+`ChainState::AcceptBlock` path. The TESTNET cases construct and validate a
+complete 2014-block prefix using the immutable TESTNET parameters before
+testing retarget elapsed times 302399/302400/302401, the 1200/1201-second
+minimum-difficulty threshold after an accepted retarget, the upper clamp one
+second below, exactly four timespans, and one second above, a powLimit cap, and
+wrong-bits rejections on both upper-clamp neighbors.
+Rejections compare the active chain, indexed blocks, all tracked
+coinbase UTXOs and state counts before and after. REGTEST tests its actual
+no-retargeting parameters and wrong-bits rejection.
+
+`test/data/protocol/FORMAT.md` lists every record and arithmetic field. The
+integer product, quotient, remainder, compact-represented target and truncation
+loss are independently generated from immutable parameters and bound by the
+corpus manifest; candidate acceptance is checked against the real chain-state
+API, not a copied difficulty implementation. This does not prove every
+intermediate through a public arithmetic API.
+
+Coverage remains partial: seven TESTNET records exercise the upper clamp and
+powLimit cap. The upper-clamp history includes one accepted minimum-difficulty
+recovery segment as setup; it does not establish recovery-path triads or
+distinguish all traversal cases. The powLimit-cap vector's quotient is 257 bits
+and expects the specified powLimit result. Three separate unit assertions call
+the existing private `ChainState::ScaleTarget` through a BUILD_TESTING-gated
+friend seam: quotient values `2^256-2` and `2^256-1` are returned exactly,
+while `2^256` is rejected as unrepresentable. These assertions establish the
+helper's exact 256-bit representability boundary, but do not close caller-context
+classification for other scaling failures. The REGTEST
+inheritance vector cannot distinguish inherited bits from a constant powLimit,
+because the accepted parent bits equal powLimit. No test-only difficulty
+profile is used. TESTNET recovery remains `IMPLEMENTED BUT INSUFFICIENTLY
+TESTED`; Gate 2 remains incomplete and Gate 1 remains **FAIL / NOT FROZEN**.

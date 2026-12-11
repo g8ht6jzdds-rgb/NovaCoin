@@ -9,7 +9,7 @@
         "path": "docs/protocol.md",
         "line": 26,
         "token": "Count, length, overflow and remaining-byte",
-        "sha256": "3e79cc2e866ac7d66b5da5fce680736c89af5649e21a96bf47728eff89e9c177"
+        "sha256": "c8bc03d17996dd99bfb097a337f767c89a16854e171e0024b3a5d6a2bcbde80b"
       },
       "classification": "MAPPED_BUT_TRIAD_INCOMPLETE",
       "sources": [
@@ -32,9 +32,9 @@
           "assertion": "ProtocolConformance.OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 993,
+            "line": 2003,
             "token": "TEST(ProtocolConformance, OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "negative": {
@@ -42,9 +42,9 @@
           "assertion": "ProtocolConformance.OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 993,
+            "line": 2003,
             "token": "TEST(ProtocolConformance, OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "boundary": {
@@ -52,9 +52,9 @@
           "assertion": "ProtocolConformance.OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 993,
+            "line": 2003,
             "token": "TEST(ProtocolConformance, OwnerBoundedParsingRejectsTrailingAndTruncatedTransactions)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         }
       },
@@ -75,7 +75,7 @@
         "path": "docs/protocol.md",
         "line": 87,
         "token": "After structural validation, a transaction is final",
-        "sha256": "3e79cc2e866ac7d66b5da5fce680736c89af5649e21a96bf47728eff89e9c177"
+        "sha256": "c8bc03d17996dd99bfb097a337f767c89a16854e171e0024b3a5d6a2bcbde80b"
       },
       "classification": "MAPPED_BUT_TRIAD_INCOMPLETE",
       "sources": [
@@ -92,9 +92,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFinalityZeroAndThresholdSwitch",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 746,
+            "line": 747,
             "token": "TEST(MainnetConsensusBoundary, OwnerFinalityZeroAndThresholdSwitch)",
-            "sha256": "1e381b4d3b8bea7705f1737e8ec13b428a16a4917a90bfc956fc75f50e731f5a"
+            "sha256": "1c21f1ad7d8b91e811c42d9a177f9106a29c24d5771bfb41abecce5d9d20bfe1"
           }
         },
         "negative": {
@@ -102,9 +102,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFinalityZeroAndThresholdSwitch",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 746,
+            "line": 747,
             "token": "TEST(MainnetConsensusBoundary, OwnerFinalityZeroAndThresholdSwitch)",
-            "sha256": "1e381b4d3b8bea7705f1737e8ec13b428a16a4917a90bfc956fc75f50e731f5a"
+            "sha256": "1c21f1ad7d8b91e811c42d9a177f9106a29c24d5771bfb41abecce5d9d20bfe1"
           }
         },
         "boundary": {
@@ -112,9 +112,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFinalityZeroAndThresholdSwitch",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 746,
+            "line": 747,
             "token": "TEST(MainnetConsensusBoundary, OwnerFinalityZeroAndThresholdSwitch)",
-            "sha256": "1e381b4d3b8bea7705f1737e8ec13b428a16a4917a90bfc956fc75f50e731f5a"
+            "sha256": "1c21f1ad7d8b91e811c42d9a177f9106a29c24d5771bfb41abecce5d9d20bfe1"
           }
         }
       },
@@ -130,7 +130,7 @@
         "path": "docs/protocol.md",
         "line": 81,
         "token": "A null outpoint is exactly",
-        "sha256": "3e79cc2e866ac7d66b5da5fce680736c89af5649e21a96bf47728eff89e9c177"
+        "sha256": "c8bc03d17996dd99bfb097a337f767c89a16854e171e0024b3a5d6a2bcbde80b"
       },
       "classification": "MAPPED_BUT_TRIAD_INCOMPLETE",
       "sources": [
@@ -153,9 +153,9 @@
           "assertion": "ProtocolConformance.OwnerOutpointPredicatesAndExistenceAreSeparate",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 968,
+            "line": 1978,
             "token": "TEST(ProtocolConformance, OwnerOutpointPredicatesAndExistenceAreSeparate)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "negative": {
@@ -163,9 +163,9 @@
           "assertion": "ProtocolConformance.OwnerOutpointPredicatesAndExistenceAreSeparate",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 968,
+            "line": 1978,
             "token": "TEST(ProtocolConformance, OwnerOutpointPredicatesAndExistenceAreSeparate)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "boundary": {
@@ -173,9 +173,9 @@
           "assertion": "ProtocolConformance.OwnerOutpointPredicatesAndExistenceAreSeparate",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 968,
+            "line": 1978,
             "token": "TEST(ProtocolConformance, OwnerOutpointPredicatesAndExistenceAreSeparate)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         }
       },
@@ -191,7 +191,7 @@
         "path": "docs/protocol.md",
         "line": 129,
         "token": "the minimally encoded direct-push current height",
-        "sha256": "3e79cc2e866ac7d66b5da5fce680736c89af5649e21a96bf47728eff89e9c177"
+        "sha256": "c8bc03d17996dd99bfb097a337f767c89a16854e171e0024b3a5d6a2bcbde80b"
       },
       "classification": "MAPPED_BUT_TRIAD_INCOMPLETE",
       "sources": [
@@ -208,9 +208,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerCoinbaseHeightSuffixAndSizeBounds",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 769,
+            "line": 770,
             "token": "TEST(MainnetConsensusBoundary, OwnerCoinbaseHeightSuffixAndSizeBounds)",
-            "sha256": "1e381b4d3b8bea7705f1737e8ec13b428a16a4917a90bfc956fc75f50e731f5a"
+            "sha256": "1c21f1ad7d8b91e811c42d9a177f9106a29c24d5771bfb41abecce5d9d20bfe1"
           }
         },
         "negative": {
@@ -218,9 +218,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerCoinbaseHeightSuffixAndSizeBounds",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 769,
+            "line": 770,
             "token": "TEST(MainnetConsensusBoundary, OwnerCoinbaseHeightSuffixAndSizeBounds)",
-            "sha256": "1e381b4d3b8bea7705f1737e8ec13b428a16a4917a90bfc956fc75f50e731f5a"
+            "sha256": "1c21f1ad7d8b91e811c42d9a177f9106a29c24d5771bfb41abecce5d9d20bfe1"
           }
         },
         "boundary": {
@@ -228,9 +228,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerCoinbaseHeightSuffixAndSizeBounds",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 769,
+            "line": 770,
             "token": "TEST(MainnetConsensusBoundary, OwnerCoinbaseHeightSuffixAndSizeBounds)",
-            "sha256": "1e381b4d3b8bea7705f1737e8ec13b428a16a4917a90bfc956fc75f50e731f5a"
+            "sha256": "1c21f1ad7d8b91e811c42d9a177f9106a29c24d5771bfb41abecce5d9d20bfe1"
           }
         }
       },
@@ -246,7 +246,7 @@
         "path": "docs/protocol.md",
         "line": 44,
         "token": "A signature MUST be 8..72 bytes of DER",
-        "sha256": "3e79cc2e866ac7d66b5da5fce680736c89af5649e21a96bf47728eff89e9c177"
+        "sha256": "c8bc03d17996dd99bfb097a337f767c89a16854e171e0024b3a5d6a2bcbde80b"
       },
       "classification": "MAPPED_BUT_TRIAD_INCOMPLETE",
       "sources": [
@@ -263,9 +263,9 @@
           "assertion": "ProtocolConformance.OwnerDerScalarAndLowSBoundaries",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1008,
+            "line": 2018,
             "token": "TEST(ProtocolConformance, OwnerDerScalarAndLowSBoundaries)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "negative": {
@@ -273,9 +273,9 @@
           "assertion": "ProtocolConformance.OwnerDerScalarAndLowSBoundaries",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1008,
+            "line": 2018,
             "token": "TEST(ProtocolConformance, OwnerDerScalarAndLowSBoundaries)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "boundary": {
@@ -283,9 +283,9 @@
           "assertion": "ProtocolConformance.OwnerDerScalarAndLowSBoundaries",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1008,
+            "line": 2018,
             "token": "TEST(ProtocolConformance, OwnerDerScalarAndLowSBoundaries)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         }
       },
@@ -326,7 +326,7 @@
         "path": "docs/protocol.md",
         "line": 177,
         "token": "Return `(e<<24)|mantissa`.",
-        "sha256": "3e79cc2e866ac7d66b5da5fce680736c89af5649e21a96bf47728eff89e9c177"
+        "sha256": "c8bc03d17996dd99bfb097a337f767c89a16854e171e0024b3a5d6a2bcbde80b"
       },
       "classification": "MAPPED_BUT_TRIAD_INCOMPLETE",
       "sources": [
@@ -343,9 +343,9 @@
           "assertion": "ProtocolConformance.OwnerCompactEncodingTruncatesWithoutRoundingUp",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1083,
+            "line": 2093,
             "token": "TEST(ProtocolConformance, OwnerCompactEncodingTruncatesWithoutRoundingUp)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "negative": {
@@ -353,9 +353,9 @@
           "assertion": "ProtocolConformance.OwnerCompactEncodingTruncatesWithoutRoundingUp",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1083,
+            "line": 2093,
             "token": "TEST(ProtocolConformance, OwnerCompactEncodingTruncatesWithoutRoundingUp)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "boundary": {
@@ -363,9 +363,9 @@
           "assertion": "ProtocolConformance.OwnerCompactEncodingTruncatesWithoutRoundingUp",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1083,
+            "line": 2093,
             "token": "TEST(ProtocolConformance, OwnerCompactEncodingTruncatesWithoutRoundingUp)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         }
       },
@@ -384,9 +384,9 @@
       "section": "17",
       "protocol": {
         "path": "docs/protocol.md",
-        "line": 239,
+        "line": 253,
         "token": "The integer sum `sum(k=0..63",
-        "sha256": "3e79cc2e866ac7d66b5da5fce680736c89af5649e21a96bf47728eff89e9c177"
+        "sha256": "c8bc03d17996dd99bfb097a337f767c89a16854e171e0024b3a5d6a2bcbde80b"
       },
       "classification": "MAPPED_BUT_TRIAD_INCOMPLETE",
       "sources": [
@@ -403,9 +403,9 @@
           "assertion": "ProtocolConformance.OwnerExactFullSchedulesAndFinalEra",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1055,
+            "line": 2065,
             "token": "TEST(ProtocolConformance, OwnerExactFullSchedulesAndFinalEra)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "negative": {
@@ -413,9 +413,9 @@
           "assertion": "ProtocolConformance.OwnerExactFullSchedulesAndFinalEra",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1055,
+            "line": 2065,
             "token": "TEST(ProtocolConformance, OwnerExactFullSchedulesAndFinalEra)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         },
         "boundary": {
@@ -423,9 +423,9 @@
           "assertion": "ProtocolConformance.OwnerExactFullSchedulesAndFinalEra",
           "binding": {
             "path": "tests/protocol_conformance_tests.cpp",
-            "line": 1055,
+            "line": 2065,
             "token": "TEST(ProtocolConformance, OwnerExactFullSchedulesAndFinalEra)",
-            "sha256": "ad048847c4d50af617d5886a94c159854035e7ba33c88d01d2f1fe40947dd894"
+            "sha256": "c9392ab926f9466441afb8abdaf27158b1f9c2270a73969c6810cdeaf213bf08"
           }
         }
       },
@@ -444,9 +444,9 @@
       "section": "16",
       "protocol": {
         "path": "docs/protocol.md",
-        "line": 222,
+        "line": 236,
         "token": "Before addition, `validation_time",
-        "sha256": "3e79cc2e866ac7d66b5da5fce680736c89af5649e21a96bf47728eff89e9c177"
+        "sha256": "c8bc03d17996dd99bfb097a337f767c89a16854e171e0024b3a5d6a2bcbde80b"
       },
       "classification": "MAPPED_BUT_TRIAD_INCOMPLETE",
       "sources": [
@@ -463,9 +463,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFutureClockExactOverflowThreshold",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 816,
+            "line": 862,
             "token": "TEST(MainnetConsensusBoundary, OwnerFutureClockExactOverflowThreshold)",
-            "sha256": "1e381b4d3b8bea7705f1737e8ec13b428a16a4917a90bfc956fc75f50e731f5a"
+            "sha256": "1c21f1ad7d8b91e811c42d9a177f9106a29c24d5771bfb41abecce5d9d20bfe1"
           }
         },
         "negative": {
@@ -473,9 +473,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFutureClockExactOverflowThreshold",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 816,
+            "line": 862,
             "token": "TEST(MainnetConsensusBoundary, OwnerFutureClockExactOverflowThreshold)",
-            "sha256": "1e381b4d3b8bea7705f1737e8ec13b428a16a4917a90bfc956fc75f50e731f5a"
+            "sha256": "1c21f1ad7d8b91e811c42d9a177f9106a29c24d5771bfb41abecce5d9d20bfe1"
           }
         },
         "boundary": {
@@ -483,9 +483,9 @@
           "assertion": "MainnetConsensusBoundary.OwnerFutureClockExactOverflowThreshold",
           "binding": {
             "path": "tests/validation_tests.cpp",
-            "line": 816,
+            "line": 862,
             "token": "TEST(MainnetConsensusBoundary, OwnerFutureClockExactOverflowThreshold)",
-            "sha256": "1e381b4d3b8bea7705f1737e8ec13b428a16a4917a90bfc956fc75f50e731f5a"
+            "sha256": "1c21f1ad7d8b91e811c42d9a177f9106a29c24d5771bfb41abecce5d9d20bfe1"
           }
         }
       },
@@ -499,9 +499,9 @@
       "section": "22",
       "protocol": {
         "path": "docs/protocol.md",
-        "line": 298,
+        "line": 312,
         "token": "MAY be buffered within existing bounds",
-        "sha256": "3e79cc2e866ac7d66b5da5fce680736c89af5649e21a96bf47728eff89e9c177"
+        "sha256": "c8bc03d17996dd99bfb097a337f767c89a16854e171e0024b3a5d6a2bcbde80b"
       },
       "classification": "MAPPED_BUT_TRIAD_INCOMPLETE",
       "sources": [
