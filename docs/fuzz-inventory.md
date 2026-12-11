@@ -20,7 +20,8 @@ exit code, crashes/sanitizer findings and measured coverage when available.
 | Bootstrap file reader | fuzz_bootstrap_reader | Byte cap not a time bound for arbitrary blocking streams |
 | Offline journal/identity/replay | fuzz_offline_inspection | Canonical/corruption/report/resource/state immutability |
 | Faucet payout JSON grammar | fuzz_faucet_payout_json | Strict object grammar, field order, integer conversion and address-view bounds; not payout authorization or HTTP framing |
-| Remaining RPC JSON/HTTP, encrypted wallet file, and supporting-service parsers/files | NO COMPLETE TARGET MAPPING | Existing unit tests are not fuzz coverage. Quota/audit/kill-switch corruption, RPC response parsing, authenticated wallet plaintext, and complete entrypoint coverage remain open. |
+| Faucet outbound RPC HTTP/JSON-RPC response | `fuzz_faucet_rpc_response` | Status, Content-Length-only framing, rejection of Transfer-Encoding/folded headers/malformed field names, exact txid grammar, and whole-response bound; no socket transport |
+| Remaining RPC request/response parsing, encrypted wallet file, and supporting-service parsers/files | NO COMPLETE TARGET MAPPING | Existing unit tests are not fuzz coverage. Faucet response parsing is separately mapped; RPC request framing, other response parsers, quota/audit/kill-switch corruption, authenticated wallet plaintext, and complete entrypoint coverage remain open. |
 
 Use bounded smoke runs with fixed seed and input/RSS limits to validate targets;
 real coverage-based campaigns require independently reviewed duration/corpora and

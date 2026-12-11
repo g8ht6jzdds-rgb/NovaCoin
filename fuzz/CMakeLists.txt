@@ -61,6 +61,7 @@ add_custom_target(nova_fuzzers DEPENDS
     fuzz_wallet_import
     fuzz_rpc
     fuzz_faucet_payout_json
+    fuzz_faucet_rpc_response
     fuzz_journal
     fuzz_offline_inspection
     fuzz_generation_metadata
@@ -84,6 +85,9 @@ target_link_libraries(fuzz_rpc PRIVATE nova_rpc)
 
 nova_add_fuzzer(fuzz_faucet_payout_json faucet_payout_json_fuzz.cpp)
 target_link_libraries(fuzz_faucet_payout_json PRIVATE nova_faucet)
+
+nova_add_fuzzer(fuzz_faucet_rpc_response faucet_rpc_response_fuzz.cpp)
+target_link_libraries(fuzz_faucet_rpc_response PRIVATE nova_faucet)
 
 nova_add_fuzzer(fuzz_wallet_import wallet_import_fuzz.cpp)
 target_link_libraries(fuzz_wallet_import PRIVATE nova_wallet nova_consensus)

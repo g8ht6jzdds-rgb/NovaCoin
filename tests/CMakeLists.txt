@@ -51,6 +51,11 @@ add_test(NAME nova.faucet_payout_json_fuzz_corpus
         ${CMAKE_SOURCE_DIR}/scripts/test_faucet_payout_json_fuzz_corpus.py)
 set_tests_properties(nova.faucet_payout_json_fuzz_corpus PROPERTIES
     TIMEOUT 5 LABELS "unit;fuzz;evidence")
+add_test(NAME nova.faucet_rpc_response_fuzz_corpus
+    COMMAND ${Python3_EXECUTABLE} -B
+        ${CMAKE_SOURCE_DIR}/scripts/test_faucet_rpc_response_fuzz_corpus.py)
+set_tests_properties(nova.faucet_rpc_response_fuzz_corpus PROPERTIES
+    TIMEOUT 5 LABELS "unit;fuzz;evidence")
 add_executable(nova_generation_crash_worker generation_crash_worker.cpp)
 add_executable(nova_utxo_replay_inspector utxo_replay_inspector.cpp)
 nova_apply_project_options(nova_utxo_replay_inspector)
