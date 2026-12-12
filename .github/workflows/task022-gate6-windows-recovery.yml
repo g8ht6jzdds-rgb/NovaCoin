@@ -1,3 +1,4 @@
+# Validation-only Gate 6 run: select and test the exact PR base candidate.
 name: TASK022 Gate 6 Windows recovery matrix
 
 on:
